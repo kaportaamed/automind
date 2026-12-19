@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoMind — Akıllı Servis ve Yedek Parça Platformu</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --surface: #151921;
+      --surface-2: #1c222d;
+      --line: #2a3342;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --scale: 1;
+    }
+    [data-theme="light"] {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --line: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #ea580c;
+      --accent-soft: rgba(234, 88, 12, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: calc(14px * var(--scale));
+      line-height: 1.5;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes floatWrench {
+      0%, 100% { transform: translateY(0) rotate(-14deg); }
+      50% { transform: translateY(-5px) rotate(10deg); }
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(249, 115, 22, 0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .anim-wheel { display: inline-flex; animation: spinSlow 9s linear infinite; }
+    .anim-wrench { display: inline-flex; animation: floatWrench 3.2s ease-in-out infinite; }
+
+
+
+    @keyframes carDriveSmooth {
+      0% { transform: translateX(-340px); }
+      42% { transform: translateX(0px); }
+      58% { transform: translateX(0px); }
+      100% { transform: translateX(340px); }
+    }
+    @keyframes wheelSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes wrenchWork {
+      0%, 100% { transform: rotate(-18deg) translate(0, 0); }
+      50% { transform: rotate(22deg) translate(-4px, 4px); }
+    }
+    @keyframes sparkPop {
+      0%, 100% { opacity: 0.15; transform: scale(0.75); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    @keyframes scanSweep {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(260%); }
+    }
+
+    .auth-bg-scene {
+      position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+      opacity: 0.42;
+      background:
+        radial-gradient(circle at 20% 22%, rgba(249, 115, 22, 0.16), transparent 40%),
+        radial-gradient(circle at 82% 76%, rgba(56, 189, 248, 0.12), transparent 42%);
+    }
+    .auth-box { position: relative; z-index: 1; }
+    .garage-bay-grid {
+      position: absolute; inset: 0;
+      background-image: linear-gradient(to right, rgba(148,163,184,0.06) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(148,163,184,0.06) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent 88%);
+    }
+    .garage-lift-hud {
+      position: absolute; left: 32px; top: 28px;
+      display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .garage-hud-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: rgba(21,25,33,0.78); border: 1px solid var(--line); color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .garage-lane {
+      position: absolute; left: 0; right: 0; bottom: 7%;
+      height: 155px; border-top: 2px dashed rgba(148,163,184,0.28);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .garage-car-wrap {
+      position: relative; width: 320px; height: 116px;
+      animation: carDriveSmooth 11s ease-in-out infinite;
+    }
+    .car-wheel-spin {
+      transform-box: fill-box; transform-origin: center;
+      animation: wheelSpin 1.1s linear infinite;
+    }
+    .garage-wrench-rig {
+      position: absolute; right: 9%; top: 14%;
+      width: 150px; height: 150px;
+      display: grid; place-items: center;
+    }
+    .wrench-svg {
+      width: 118px; height: 118px;
+      animation: wrenchWork 1.7s ease-in-out infinite;
+    }
+    .spark-dot {
+      position: absolute; width: 10px; height: 10px; border-radius: 999px;
+      background: var(--accent); box-shadow: 0 0 14px var(--accent);
+      animation: sparkPop 0.9s ease-in-out infinite;
+    }
+    .spark-1 { left: 22px; bottom: 26px; animation-delay: 0s; }
+    .spark-2 { left: 42px; bottom: 14px; animation-delay: 0.3s; }
+    .spark-3 { left: 14px; bottom: 44px; animation-delay: 0.6s; }
+
+    /* Gelişmiş Tema Stüdyosu */
+    .swatch-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .swatch-btn {
+      display: flex; align-items: center; gap: 8px; padding: 9px 10px;
+      border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line);
+      font-size: 12.5px; font-weight: 600;
+    }
+    .swatch-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .swatch-dot { width: 16px; height: 16px; border-radius: 999px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.25); }
+    .theme-preview-card {
+      border: 1px solid var(--line); border-radius: var(--radius-sm);
+      background: var(--surface-2); padding: 12px; display: grid; gap: 8px;
+    }
+    .theme-slider-row { display: grid; gap: 5px; }
+    .theme-slider-row input[type="range"] { padding: 0; accent-color: var(--accent); background: transparent; border: none; }
+
+    /* Gelişmiş Yükleme / İşlem Modalı */
+    .inspect-ring-wrap { position: relative; width: 92px; height: 92px; margin: 0 auto; display: grid; place-items: center; }
+    .inspect-ring {
+      position: absolute; inset: 0; border-radius: 999px;
+      border: 5px solid var(--line); border-top-color: var(--accent); border-right-color: var(--accent);
+      animation: spinSlow 0.9s linear infinite;
+    }
+    .inspect-bar {
+      width: 100%; height: 9px; border-radius: 999px; overflow: hidden;
+      background: var(--surface-2); border: 1px solid var(--line); position: relative;
+    }
+    .inspect-bar-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, var(--accent));
+      transition: width 0.25s ease;
+    }
+    .inspect-bar-sweep {
+      position: absolute; inset: 0; width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+      animation: scanSweep 1.1s linear infinite;
+    }
+
+
+    .role-pill {
+      padding: 10px 8px; border-radius: var(--radius-sm);
+      background: var(--surface-2); border: 1px solid var(--line);
+      font-size: 12.5px; font-weight: 600;
+    }
+    .role-pill.active {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--text);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .auth-car-progress {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 410;
+      height: 5px; background: rgba(148,163,184,0.18); pointer-events: none;
+    }
+    .auth-car-progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, var(--accent));
+      transition: width 0.25s ease;
+    }
+
+    /* Giriş Ekranı */
+    #authScreen {
+      position: fixed; inset: 0; z-index: 400;
+      display: grid; place-items: center; padding: 20px;
+      background: var(--bg);
+    }
+    #authScreen.hide { display: none; }
+    .auth-box {
+      width: min(430px, 100%);
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 26px;
+      display: grid; gap: 13px; animation: popIn 0.25s ease;
+    }
+
+    /* Sol Açılabilir Menü */
+    .sidebar {
+      width: 264px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      transition: width 0.26s ease, transform 0.26s ease;
+      z-index: 80;
+    }
+    .sidebar.collapsed { width: 76px; }
+    .sidebar.collapsed .nav-label,
+    .sidebar.collapsed .brand-text,
+    .sidebar.collapsed .side-footer-note { display: none; }
+    .sidebar.collapsed .nav-btn {
+      justify-content: center;
+      padding: 10px;
+      gap: 0;
+      width: 46px;
+      height: 44px;
+      margin: 0 auto;
+    }
+    .sidebar.collapsed .side-brand { justify-content: center; }
+    .sidebar.collapsed .side-brand > div:first-child { display: none; }
+
+    .side-top { display: grid; gap: 14px; }
+    .side-brand {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 6px 12px; border-bottom: 1px solid var(--line);
+    }
+    .side-nav { display: grid; gap: 6px; overflow-y: auto; max-height: calc(100vh - 150px); padding: 2px; scrollbar-width: none; -ms-overflow-style: none; }
+    .side-nav::-webkit-scrollbar { display: none; }
+    .nav-btn {
+      width: 100%; justify-content: flex-start; gap: 10px;
+      padding: 10px 12px; border-radius: var(--radius-sm);
+      background: transparent; border: 1px solid transparent;
+      color: var(--muted); font-weight: 500;
+      overflow: hidden;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active {
+      background: var(--accent-soft); border-color: var(--accent);
+      color: var(--text); font-weight: 600;
+    }
+    .side-footer-note {
+      padding: 10px 12px; border-radius: var(--radius-sm);
+      background: var(--surface-2); border: 1px solid var(--line);
+      font-size: 12px; color: var(--muted);
+    }
+
+    /* Sağ Ana Alan */
+    .shell {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    header.topbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 22px;
+      background: var(--surface); border-bottom: 1px solid var(--line);
+    }
+    .topbar-center { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
+    .quick-pop {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      width: min(420px, calc(100vw - 32px));
+      background: var(--surface); border: 1px solid var(--accent);
+      border-radius: var(--radius); padding: 14px;
+      display: none; gap: 7px; z-index: 260;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      animation: popIn 0.18s ease;
+    }
+    .quick-pop.open { display: grid; }
+    .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+
+    .badge {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px;
+      background: var(--surface-2); border: 1px solid var(--line); color: var(--muted);
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    /* Hero / Hoş Geldiniz Alanı */
+    .welcome-hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(110deg, rgba(15, 23, 42, 0.92) 0%, rgba(24, 32, 46, 0.95) 62%, rgba(38, 30, 24, 0.92) 100%);
+      border: 1px solid color-mix(in srgb, var(--line) 82%, var(--accent) 18%);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.22);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+    }
+    .welcome-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), transparent 72%);
+      opacity: 0.85;
+    }
+    [data-theme="light"] .welcome-hero {
+      background: linear-gradient(115deg, #ffffff 0%, #f8fafc 68%, #fff7ed 100%);
+    }
+    .hero-kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(249,115,22,0.35);
+      margin-bottom: 8px;
+    }
+    .welcome-hero h1 { margin: 0 0 6px; font-size: 25px; letter-spacing: -0.02em; }
+    .hero-slogan { margin: 0; color: var(--text); font-size: 14px; font-weight: 500; }
+    .hero-sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .hero-visuals {
+      display: flex; align-items: center; gap: 14px;
+      padding: 10px 16px; border-radius: var(--radius);
+      background: var(--surface); border: 1px solid var(--line);
+      animation: pulseRing 3.4s ease-in-out infinite;
+    }
+    .hero-badge-svg { width: 58px; height: 58px; }
+
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+    @media (max-width: 1040px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 18px;
+      display: grid; gap: 14px; animation: popIn 0.2s ease;
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--line);
+    }
+    .card-head h2, .card-head h3 { margin: 0; font-size: 16px; }
+
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 12px;
+    }
+    .part-card {
+      background: var(--surface-2); border: 1px solid var(--line);
+      border-radius: var(--radius-sm); padding: 13px;
+      display: grid; gap: 8px;
+    }
+    .part-top {
+      height: 54px; border-radius: var(--radius-sm); padding: 10px;
+      background: linear-gradient(135deg, var(--surface), var(--accent-soft));
+      border: 1px solid var(--line);
+      display: flex; align-items: flex-end; justify-content: space-between; font-weight: 700;
+    }
+
+    .qr-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 920px) { .qr-layout { grid-template-columns: 1fr; } }
+    .qr-matrix {
+      width: 118px; height: 118px; border-radius: var(--radius-sm);
+      border: 2px solid var(--accent);
+      padding: 8px;
+      background: var(--surface);
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .qr-cell { border-radius: 2px; background: var(--line); }
+    .qr-cell.on { background: var(--text); }
+    .qr-cell.acc { background: var(--accent); }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .kpi-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 13px; display: grid; gap: 4px; }
+    .kpi-box strong { font-size: 16px; }
+
+    input, select, textarea, button {
+      font: inherit; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--line);
+      border-radius: var(--radius-sm); padding: 9px 12px;
+    }
+    button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: border-color 0.15s ease, transform 0.12s ease; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.ok { border-color: var(--ok); color: #86efac; background: rgba(34, 197, 94, 0.12); }
+    button.bad { border-color: var(--bad); color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
+
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .ok-txt { color: #4ade80; font-weight: 600; }
+    .warn-txt { color: #fbbf24; font-weight: 600; }
+    .bad-txt { color: #f87171; font-weight: 600; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+
+    .history-item {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: grid;
+      gap: 6px;
+    }
+    .history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .check-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0, 0, 0, 0.72);
+      display: none; place-items: center; padding: 16px;
+    }
+    .modal-bg.open { display: grid; }
+    .modal {
+      width: min(560px, 100%); max-height: 88vh; overflow: auto;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 20px; display: grid; gap: 12px; animation: popIn 0.2s ease;
+    }
+
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; z-index: 500;
+      background: var(--surface); border: 1px solid var(--accent);
+      border-radius: var(--radius-sm); padding: 11px 15px; display: none;
+    }
+    .toast.show { display: block; animation: popIn 0.18s ease; }
+    .hidden { display: none !important; }
+
+
+    /* Müşteri Ekranı Sade Mod */
+    body.cust-mode .welcome-hero {
+      padding: 18px 22px;
+      background: linear-gradient(120deg, var(--surface), var(--surface-2));
+    }
+    body.cust-mode .hero-visuals { display: none; }
+    body.cust-mode #page-home { grid-template-columns: minmax(0, 1fr); }
+    body.cust-mode #homePartsPreview { display: none; }
+    body.cust-mode .cust-glance-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    body.cust-mode .cust-tab-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+    }
+    body.cust-mode .cust-tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .cust-drawer-backdrop {
+      position: fixed; inset: 0; z-index: 270;
+      background: rgba(0, 0, 0, 0.55);
+      display: none; justify-content: flex-end;
+    }
+    .cust-drawer-backdrop.open { display: flex; }
+    .cust-drawer {
+      width: min(410px, 100vw);
+      height: 100%;
+      background: var(--surface);
+      border-left: 1px solid var(--line);
+      padding: 20px;
+      display: flex; flex-direction: column; gap: 14px;
+      overflow: auto;
+      animation: popIn 0.2s ease;
+    }
+
+
+    .cust-repair-anim {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    body.cust-mode .cust-repair-anim,
+    body.admin-mode .cust-repair-anim { display: flex; }
+    body.admin-mode .cust-repair-anim {
+      padding: 8px 12px;
+      gap: 10px;
+    }
+    body.admin-mode .repair-track {
+      height: 40px;
+    }
+    body.admin-mode .repair-car-svg {
+      width: 90px;
+      height: 32px;
+      bottom: 2px;
+    }
+    .repair-track {
+      position: relative;
+      flex: 1;
+      height: 52px;
+      overflow: hidden;
+      border-bottom: 1px dashed var(--line);
+    }
+    .repair-car-svg {
+      position: absolute;
+      left: 0;
+      bottom: 4px;
+      width: 112px;
+      height: 40px;
+      animation: carDriveSmooth 7.5s ease-in-out infinite;
+    }
+    .repair-tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .repair-wrench {
+      font-size: 20px;
+      display: inline-flex;
+      animation: wrenchWork 1.5s ease-in-out infinite;
+    }
+    .repair-gear {
+      font-size: 20px;
+      display: inline-flex;
+      animation: spinSlow 4.5s linear infinite;
+    }
+    .repair-spark {
+      width: 8px; height: 8px; border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: sparkPop 1.1s ease-in-out infinite;
+    }
+
+    /* Yönetici Ekranı: Hero Sola Hizalı ve Kompakt */
+    body.admin-mode .welcome-hero {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      padding: 18px 22px;
+    }
+    body.admin-mode .welcome-hero h1 { font-size: 22px; }
+    body.admin-mode .welcome-hero .hero-visuals {
+      justify-content: flex-end;
+    }
+    body.admin-mode #page-home.grid-2 {
+      grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+      gap: 18px;
+    }
+    body.admin-mode #homeMainCol {
+      display: grid !important;
+    }
+
+    footer {
+      background: var(--surface); border-top: 1px solid var(--line);
+      padding: 13px 22px; color: var(--muted);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    }
+
+    @media (max-width: 860px) {
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); }
+      .sidebar.mobile-open { transform: translateX(0); }
+      #mobileMenuBtn { display: inline-flex !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- GİRİŞ -->
+  <section id="authScreen">
+        <div class="auth-bg-scene" aria-hidden="true" style="opacity:1;background:var(--bg);">
+      <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:0.22;" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M-80 760 L540 140 L1520 140" stroke="var(--line)" stroke-width="2"/>
+        <path d="M-80 820 L590 150 L1520 150" stroke="var(--accent)" stroke-width="2" opacity="0.55"/>
+        <circle cx="1180" cy="240" r="240" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="10 10"/>
+        <circle cx="1180" cy="240" r="165" stroke="var(--accent)" stroke-width="1.5" opacity="0.35"/>
+        <rect x="96" y="120" width="220" height="2" fill="var(--line)"/>
+        <rect x="96" y="132" width="120" height="2" fill="var(--accent)" opacity="0.6"/>
+      </svg>
+    </div>
+    <form class="auth-box" id="loginForm" novalidate>
+      <div class="row-between">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="anim-wheel" aria-hidden="true">⚙</span>
+          <strong>AutoMind Giriş</strong>
+        </div>
+        <span class="badge">v5.1</span>
+      </div>
+      <div class="role-pills" id="rolePills" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+        <button type="button" class="role-pill active" data-role="Musteri">👤 Müşteri</button>
+        <button type="button" class="role-pill" data-role="Teknisyen">🛠 Teknisyen</button>
+        <button type="button" class="role-pill" data-role="Yonetici">🛡 Yönetici</button>
+      </div>
+      <select id="loginRole" class="hidden">
+        <option value="Musteri">Müşteri</option>
+        <option value="Teknisyen">Teknisyen</option>
+        <option value="Yonetici">Yönetici</option>
+      </select>
+      <input id="loginEmail" type="email" value="musteri@automind.tr" placeholder="E-posta" />
+      <input id="loginPass" type="password" value="1234" placeholder="Parola" />
+      <button type="submit" class="primary">Giriş Yap</button>
+
+      <small id="authErr" class="bad-txt"></small>
+    </form>
+    <div class="auth-car-progress" aria-hidden="true"><div class="auth-car-progress-fill" id="authCarProgress"></div></div>
+  </section>
+
+  <!-- SOL AÇILABİLİR MENÜ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-top">
+      <div class="side-brand">
+        <div style="display:flex;align-items:center;gap:9px;">
+          
+          <span class="brand-text" style="font-weight:700;font-size:17px;">AutoMind</span>
+        </div>
+        <button type="button" id="toggleSidebarBtn" title="Menüyü Daralt">☰</button>
+      </div>
+
+      <nav class="side-nav" id="sideNav">
+        <button type="button" class="nav-btn active" data-page="page-home" data-roles="Musteri,Teknisyen,Yonetici" title="Ana Ekran">
+          <span>⌂</span><span class="nav-label">Ana Ekran</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-parts" data-roles="Musteri,Teknisyen,Yonetici" title="Parçalar">
+          <span>◈</span><span class="nav-label">Parçalar</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-qr" data-roles="Teknisyen,Yonetici" title="Şase QR">
+          <span>▦</span><span class="nav-label">Şase QR</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-service" data-roles="Teknisyen,Yonetici" title="Araç Bakım & Randevu">
+          <span>🗓</span><span class="nav-label">Araç Bakım &amp; Randevu</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-mail" data-roles="Teknisyen,Yonetici" title="Mail Talep">
+          <span>✉</span><span class="nav-label">Mail Talep</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-orders" data-roles="Teknisyen,Yonetici" title="Siparişler">
+          <span>📦</span><span class="nav-label">Siparişler</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-tech" data-roles="Teknisyen" title="Teknisyen Atölye">
+          <span>🛠</span><span class="nav-label">Teknisyen Atölye</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-finance" data-roles="Yonetici" title="Finans &amp; Kâr">
+          <span>📊</span><span class="nav-label">Finans &amp; Kâr</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-admin" data-roles="Yonetici" title="Kullanıcı & Yönetim">
+          <span>👥</span><span class="nav-label">Kullanıcı &amp; Yönetim</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-history" data-roles="Teknisyen,Yonetici" title="Kayıtlı Araçlar">
+          <span>📋</span><span class="nav-label">Kayıtlı Araçlar</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-pricing" data-roles="Musteri,Teknisyen,Yonetici" title="Fiyatlandırma">
+          <span>₺</span><span class="nav-label">Fiyatlandırma</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-kvkk" data-roles="Teknisyen,Yonetici" title="KVKK Sistem">
+          <span>🛡</span><span class="nav-label">KVKK Sistem</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="page-settings" data-roles="Teknisyen,Yonetici" title="Ayarlar & Sistem">
+          <span>⚙</span><span class="nav-label">Ayarlar &amp; Sistem</span>
+        </button>
+      </nav>
+    </div>
+
+
+  </aside>
+
+  <!-- ANA İÇERİK -->
+  <div class="shell">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="mobileMenuBtn" style="display:none;">☰</button>
+        <span class="badge" id="userBadge">-</span>
+        <button type="button" id="densityBadge" style="cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;font-weight:600;" title="Saatlik, haftalık ve aylık yoğunluk takvimi"><span>📅</span><span>Yoğunluk %75</span></button>
+        
+      </div>
+
+      <div class="topbar-center">
+        <button type="button" data-page="page-parts" title="Parçalar">◈ Parçalar</button>
+        <button type="button" class="primary" id="topQuickBtn">
+          <span class="anim-wheel" style="font-size:14px;">◎</span>
+          <span>Hızlı Erişim</span>
+        </button>
+        <button type="button" data-page="page-pricing" title="Fiyatlandırma">₺ Tarife</button>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="openThemeBtn">🎨 Tema Stüdyosu</button>
+        <button type="button" id="logoutBtn">⎋ Çıkış Yap</button>
+      </div>
+    </header>
+
+    <!-- ÜST ORTA AÇILABİLİR HIZLI ERİŞİM PENCERESİ -->
+    <div class="quick-pop" id="topQuickPop" style="width:min(760px,calc(100vw - 32px));">
+      <div class="row-between" style="border-bottom:1px solid var(--line);padding-bottom:8px;">
+        <strong>Hızlı Erişim Merkezi</strong>
+        <button type="button" id="closeQuickPop">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:190px minmax(0,1fr) 190px;gap:12px;align-items:start;">
+        <div class="part-card" style="gap:6px;">
+          <span class="muted">Sol Hızlı İşlem</span>
+          <button type="button" data-page="page-service">Lift Planla</button>
+          <button type="button" data-page="page-qr">Şase Tara</button>
+        </div>
+        <div class="quick-grid">
+        <button type="button" class="nav-btn" data-page="page-home" data-roles="Musteri,Teknisyen,Yonetici">Ana Ekran</button>
+        <button type="button" class="nav-btn" data-page="page-parts" data-roles="Musteri,Teknisyen,Yonetici">Parçalar</button>
+        <button type="button" class="nav-btn" data-page="page-qr" data-roles="Teknisyen,Yonetici">Şase QR</button>
+        <button type="button" class="nav-btn" data-page="page-service" data-roles="Teknisyen,Yonetici">Bakım &amp; Randevu</button>
+        <button type="button" class="nav-btn" data-page="page-mail" data-roles="Teknisyen,Yonetici">Mail Talep</button>
+        <button type="button" class="nav-btn" data-page="page-orders" data-roles="Teknisyen,Yonetici">Siparişler</button>
+        <button type="button" class="nav-btn" data-page="page-tech" data-roles="Teknisyen">Teknisyen Atölye</button>
+        <button type="button" class="nav-btn" data-page="page-admin" data-roles="Yonetici">Yönetim</button>
+        <button type="button" class="nav-btn" data-page="page-history" data-roles="Teknisyen,Yonetici">Kayıtlı Araçlar</button>
+        <button type="button" class="nav-btn" data-page="page-pricing" data-roles="Musteri,Teknisyen,Yonetici">Fiyatlandırma</button>
+        <button type="button" class="nav-btn" data-page="page-kvkk" data-roles="Teknisyen,Yonetici">KVKK Sistem</button>
+        <button type="button" class="nav-btn" data-page="page-settings" data-roles="Teknisyen,Yonetici">Ayarlar</button>
+      </div>
+        <div class="part-card" style="gap:6px;">
+          <span class="muted">Sağ Durum</span>
+          <span class="ok-txt">3 Lift Aktif</span>
+          <span class="muted">OBD Hazır</span>
+        </div>
+      </div>
+    </div>
+
+    <main>
+      <section class="welcome-hero" id="welcomeBanner">
+        <div>
+          <div class="hero-kicker">● Dijital Servis &amp; OEM Parça Ağı</div>
+          <h1 id="welcomeTitle">AutoMind'a hoş geldiniz.</h1>
+          <p class="hero-slogan">Her kilometrede güven — doğru teşhis, şeffaf maliyet ve hızlı teslimatın adresi.</p>
+          <p class="hero-sub" id="welcomeSub">Servis talebi, yağ, parça ve randevu akışı.</p>
+        </div>
+        <div class="hero-visuals" style="animation:none;gap:10px;padding:10px 14px;">
+          <button type="button" data-page="page-service">Randevu Planla</button>
+          <button type="button" class="primary" data-page="page-parts">Parça Kataloğu</button>
+        </div>
+        <div class="cust-repair-anim" aria-hidden="true" style="width:100%;">
+          <div class="repair-track">
+            <svg class="repair-car-svg" viewBox="0 0 120 44" fill="none">
+              <path d="M14 29 L24 15 L48 13 L68 13 L86 20 L106 23 L108 32 L10 32 Z" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+              <circle class="car-wheel-spin" cx="32" cy="33" r="7.5" fill="var(--bg)" stroke="var(--text)" stroke-width="2.2"/>
+              <circle class="car-wheel-spin" cx="89" cy="33" r="7.5" fill="var(--bg)" stroke="var(--text)" stroke-width="2.2"/>
+            </svg>
+          </div>
+          <div class="repair-tools">
+            <span class="repair-spark"></span>
+            <span class="repair-wrench">🔧</span>
+            <span class="repair-gear">⚙</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. ANA EKRAN -->
+      <section id="page-home" class="grid-2">
+        <div id="custWorkspace" class="hidden" style="display:grid;gap:14px;">
+          <div class="cust-glance-bar">
+            <div class="kpi-box"><span class="muted">Aktif Araç</span><strong id="custCarLabel">-</strong></div>
+            <div class="kpi-box"><span class="muted">Servis Talepleri</span><strong id="custApptCount">0</strong></div>
+            <div class="kpi-box"><span class="muted">Sepet Özeti</span><strong id="custCartSummary">0 ürün · 0 TL</strong></div>
+            <div class="kpi-box"><span class="muted">Tahmini İşlem</span><strong>3.200 TL'den</strong></div>
+          </div>
+          <div class="cust-tab-bar" role="tablist">
+            <button type="button" class="cust-tab-btn active" data-ctab="overview">Özet &amp; Talep</button>
+            <button type="button" class="cust-tab-btn" data-ctab="parts">Parçalar</button>
+            <button type="button" class="cust-tab-btn" data-ctab="ask">Ustaya Sor</button>
+            <button type="button" class="cust-tab-btn" id="openCustCartDrawerBtn">Sepet Çekmecesi</button>
+          </div>
+          <div id="custTabParts" class="card hidden">
+            <div class="card-head"><h3>Aracınıza Uyumlu Parçalar</h3><span class="badge" id="custPartsVinBadge">-</span></div>
+            <div id="custPartsGrid" class="parts-grid"></div>
+          </div>
+          <div id="custTabAsk" class="card hidden"></div>
+        </div>
+        <div id="homeMainCol" style="display:grid;gap:18px;">
+          <div class="card">
+            <div class="card-head">
+              <h2>Araç Servis Talebi Oluştur</h2>
+              <select id="custVinSelect" class="hidden"></select>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <input id="homePlate" placeholder="Plaka (ör. 77 ABC 12)" />
+              <input id="homeDate" type="date" />
+              <select id="homeService">
+                <option>Yağ ve Filtre Bakımı</option>
+                <option>Periyodik Bakım</option>
+                <option>Fren ve Balata Değişimi</option>
+                <option>Klima &amp; Sıvı Kontrolü</option>
+              </select>
+              <button type="button" class="primary" id="homeCreateBtn">Talep Oluştur</button>
+            </div>
+            <div class="row-between">
+              <span class="muted">Atölye yoğunluğu</span>
+              <strong id="homeLoadText">%60</strong>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tarih</th><th>Araç</th><th>Plaka</th><th>İşlem</th><th>Durum</th></tr></thead>
+                <tbody id="homeApptBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" id="execFinanceBox" data-roles="Yonetici">
+            <div class="card-head">
+              <h2>Yönetici Finans, Kâr Marjı &amp; Kullanım Özeti</h2>
+              <span class="badge">Canlı Hesaplama</span>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box"><span class="muted">Toplam Ciro (Gelen)</span><strong id="execRevenue" class="ok-txt">0 TL</strong></div>
+              <div class="kpi-box"><span class="muted">Tahmini Maliyet (Giden)</span><strong id="execCost" class="warn-txt">0 TL</strong></div>
+              <div class="kpi-box"><span class="muted">Net Kâr</span><strong id="execProfit" class="ok-txt">0 TL</strong></div>
+              <div class="kpi-box"><span class="muted">Ortalama Kâr Marjı</span><strong id="execMargin">%34</strong></div>
+            </div>
+            <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="part-card" style="gap:6px;">
+                <strong>En Çok Kullanılan Parçalar</strong>
+                <div id="topPartsList" class="muted">Hesaplanıyor...</div>
+              </div>
+              <div class="part-card" style="gap:6px;">
+                <strong>En Çok Gelen Araçlar</strong>
+                <div id="topCarsList" class="muted">Hesaplanıyor...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="homePartsPreview">
+            <div class="card-head">
+              <h2>Öne Çıkan Yağ ve Parçalar</h2>
+              <button type="button" data-page="page-parts">Parça Sayfasına Git</button>
+            </div>
+            <div id="homePartsGrid" class="parts-grid"></div>
+          </div>
+        </div>
+
+        <aside style="display:grid;gap:18px;">
+        <div class="card" id="custAskBox" data-roles="Musteri">
+          <div class="card-head">
+            <h2>Ustaya Soru Sor</h2>
+            <span class="badge">Müşteri Hattı</span>
+          </div>
+          <div style="display:grid;gap:8px;">
+            <select id="askTopic">
+              <option>Yağ &amp; Filtre Bakımı Ne Kadar?</option>
+              <option>Fren Balata Değişimi Süresi &amp; Fiyatı</option>
+              <option>Ekspertiz / Şase QR Raporu</option>
+              <option>Diğer Soru</option>
+            </select>
+            <textarea id="askInput" rows="3" placeholder="Örn: Megane 4 periyodik bakım ne kadar tutar?"></textarea>
+            <button type="button" class="primary" id="sendAskBtn">Soru Gönder</button>
+          </div>
+          <div id="askList" style="display:grid;gap:8px;"></div>
+        </div>
+        <div class="card" id="homeCartBox">
+          <div class="card-head">
+            <h2>Sepet</h2>
+            <span class="badge" id="cartCount">0</span>
+          </div>
+          <div id="cartItems" style="display:grid;gap:8px;"></div>
+          <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px;">
+            <div class="row-between"><span>Toplam</span><strong id="cartTotal">0 TL</strong></div>
+            <button type="button" class="primary" id="openPayBtn">Ödeme Ekranı</button>
+            <button type="button" id="clearCartBtn">Temizle</button>
+          </div>
+        </div>
+        </aside>
+      </section>
+
+      <!-- 2. PARÇALAR -->
+      <section id="page-parts" class="card hidden">
+        <div class="card-head">
+          <h2>Yağ ve Yedek Parçalar</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="partsCarFilter"></select>
+            <span class="badge" id="partsCartBadge">Sepet: 0 TL</span>
+            <button type="button" class="primary" id="partsPayBtn">Ödeme</button>
+          </div>
+        </div>
+        <div id="partsGrid" class="parts-grid"></div>
+      </section>
+
+      <!-- 3. ŞASE QR + TEKNİK KART + SERVİS GEÇMİŞİ -->
+      <section id="page-qr" class="card hidden">
+        <div class="card-head">
+          <h2>Şase QR Sorgulama &amp; Dijital Teknik Kart</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;" id="qrQuickButtons"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="qrInput" list="vinDatalist" placeholder="Şase (VIN) veya QR kodu girin" style="min-width:260px;" />
+          <datalist id="vinDatalist"></datalist>
+          <button type="button" class="primary" id="qrBtn">Sorgula</button>
+          <button type="button" id="qrCopyBtn">Kartı Kopyala</button>
+          <button type="button" id="qrPrintBtn">Ekspertiz Özeti Yazdır</button>
+        </div>
+        <div class="qr-layout">
+          <div class="part-card" style="gap:12px;">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+              <div class="qr-matrix" id="qrMatrix" aria-hidden="true"></div>
+              <div style="display:grid;gap:4px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <span class="badge" id="qrCodeBadge">-</span>
+                  <span class="badge" id="qrHealthBadge">Sağlık: %94</span>
+                </div>
+                <strong id="qrCarName" style="font-size:18px;">-</strong>
+                <span class="muted" id="qrVinText">-</span>
+                <span class="muted" id="qrOwnerText">-</span>
+              </div>
+            </div>
+            <div class="spec-grid">
+              <div class="kpi-box"><span class="muted">Motor Yağı</span><strong id="qrOil">-</strong></div>
+              <div class="kpi-box"><span class="muted">Soğutma</span><strong id="qrCoolant">-</strong></div>
+              <div class="kpi-box"><span class="muted">Bakım Periyodu</span><strong id="qrPeriod">-</strong></div>
+              <div class="kpi-box"><span class="muted">Motor / Şanzıman</span><strong id="qrEngine">-</strong></div>
+              <div class="kpi-box"><span class="muted">Lastik Ebadı</span><strong id="qrTire">-</strong></div>
+              <div class="kpi-box"><span class="muted">Son Muayene</span><strong id="qrInsp">-</strong></div>
+            </div>
+          </div>
+          <div class="part-card" style="gap:10px;">
+            <div class="row-between">
+              <strong>Uyumlu Parçalar &amp; Stok</strong>
+              
+            </div>
+            <div id="qrPartsList" style="display:grid;gap:8px;"></div>
+          </div>
+        </div>
+
+        <div class="card-head" style="margin-top:6px;">
+          <h3>Araç Servis Geçmişi (Usta, Tutar, Tarih &amp; Parçalar)</h3>
+          <span class="badge" id="qrHistoryCount">0 Kayıt</span>
+        </div>
+        <div id="qrHistoryList" style="display:grid;gap:10px;"></div>
+        <div class="part-card" id="qrExpertBox" style="gap:8px;">
+          <div class="row-between">
+            <strong>Ekspertiz Özeti (Yazdırılabilir)</strong>
+            <span class="badge" id="qrExpertDate">2026-12-19</span>
+          </div>
+          <div id="qrExpertSummary" class="muted">Şase seçildiğinde ekspertiz özeti burada oluşturulur.</div>
+        </div>
+      </section>
+
+      <!-- KAYITLI ARAÇLAR (Sadece Teknisyen & Yönetici) -->
+      <section id="page-history" class="card hidden">
+        <div class="card-head">
+          <h2>Kayıtlı Araçlar &amp; Servis Arşivi</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input id="historySearch" placeholder="Araç, usta veya VIN ara..." />
+            <span class="badge">Müşteriye Kapalı</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tarih</th><th>Araç / VIN</th><th>Usta</th><th>Değişen Parçalar</th><th>Not</th><th>Tutar</th></tr></thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FİYATLANDIRMA -->
+      <section id="page-pricing" class="card hidden">
+        <div class="card-head">
+          <h2>Genel Servis &amp; İşlem Fiyatlandırma</h2>
+          <span class="badge">Şeffaf Tarife</span>
+        </div>
+        <div class="parts-grid" id="pricingGrid"></div>
+      </section>
+
+      <!-- 4. ARAÇ BAKIM & RANDEVU -->
+      <section id="page-service" class="card hidden">
+        <div class="card-head">
+          <h2>Araç Bakım &amp; Randevu Merkezi</h2>
+          <span class="badge" id="serviceSummaryBadge">Aktif Planlama</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="muted">Toplam Randevu</span><strong id="srvTotalCount">0</strong></div>
+          <div class="kpi-box"><span class="muted">Onaylanan</span><strong id="srvApprovedCount" class="ok-txt">0</strong></div>
+          <div class="kpi-box"><span class="muted">Bekleyen</span><strong id="srvPendingCount" class="warn-txt">0</strong></div>
+          <div class="kpi-box"><span class="muted">Ortalama İşlem Süresi</span><strong>75 dk</strong></div>
+        </div>
+
+        <div class="part-card" style="gap:10px;">
+          <strong>Hızlı Randevu Planlayıcı</strong>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <select id="srvVinSelect"></select>
+            <input id="srvPlate" placeholder="Plaka (ör. 34 KM 402)" />
+            <input id="srvDate" type="date" />
+            <select id="srvBay">
+              <option>Lift 1 — Yağ &amp; Hızlı Servis</option>
+              <option>Lift 2 — Fren &amp; Süspansiyon</option>
+              <option>Lift 3 — Diagnostik &amp; Klima</option>
+            </select>
+            <select id="srvType">
+              <option>Yağ ve Filtre Bakımı</option>
+              <option>Periyodik Bakım</option>
+              <option>Fren ve Balata Değişimi</option>
+              <option>Klima &amp; Sıvı Kontrolü</option>
+            </select>
+            <button type="button" class="primary" id="srvAddBtn">Randevu Ekle</button>
+          </div>
+        </div>
+
+        <div class="checklist-grid">
+          <div class="check-pill"><span>Akü &amp; Şarj Testi</span><span class="ok-txt">Dahil</span></div>
+          <div class="check-pill"><span>OBD-II Hata Tarama</span><span class="ok-txt">Dahil</span></div>
+          <div class="check-pill"><span>Lastik Diş &amp; Basınç</span><span class="ok-txt">Dahil</span></div>
+          <div class="check-pill"><span>Alt Takım &amp; Kaçak Kontrol</span><span class="ok-txt">Dahil</span></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tarih</th><th>Araç</th><th>Plaka</th><th>Lift</th><th>İşlem</th><th>Durum</th></tr></thead>
+            <tbody id="serviceApptBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. MAİL TALEP -->
+      <section id="page-mail" class="card hidden">
+        <div class="card-head">
+          <h2>Mail Talep &amp; Destek Bildirimi</h2>
+          <span class="badge">SLA: 2 Saat İçinde Dönüş</span>
+        </div>
+        <div class="parts-grid">
+          <input id="mailName" placeholder="Ad Soyad" />
+          <input id="mailSender" type="email" placeholder="Gönderen e-posta" />
+          <select id="mailCategory">
+            <option>Servis Randevu Talebi</option>
+            <option>OEM Parça Fiyat Teklifi</option>
+            <option>Filo / Kurumsal Bakım</option>
+            <option>Ekspertiz &amp; Şikayet</option>
+          </select>
+          <select id="mailPriority">
+            <option>Normal</option>
+            <option>Acil</option>
+            <option>Filo Öncelikli</option>
+          </select>
+          <input id="mailPlate" placeholder="Araç Plakası (opsiyonel)" />
+          <input id="mailSubject" placeholder="Konu" />
+        </div>
+        <textarea id="mailBody" rows="4" placeholder="Talep içeriği, şase numarası veya istenen işlem detayları..."></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="primary" id="sendMailBtn">Mail Bildirimi Gönder</button>
+          <a id="mailtoTrigger"><button type="button">E-posta Uygulamasında Aç</button></a>
+        </div>
+        <div id="mailFeedback" class="ok-txt"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Zaman</th><th>Gönderen</th><th>Kategori</th><th>Öncelik</th><th>Konu</th><th>Mesaj</th></tr></thead>
+            <tbody id="inboxBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. SİPARİŞLER -->
+      <section id="page-orders" class="card hidden">
+        <div class="card-head"><h2>Siparişler</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Saat</th><th>Hesap</th><th>Araç</th><th>Ürünler</th><th>Ödeme</th><th>Durum</th><th>Tutar</th></tr></thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7. TEKNİSYEN ATÖLYE -->
+      <section id="page-tech" class="card hidden">
+        <div class="card-head">
+          <h2>Teknisyen Atölye — Lift &amp; Parça Çıkışı</h2>
+          <span class="badge">Saha Ekibi · Rütbe 1</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="muted">Bekleyen İş</span><strong id="techPendingCount">0</strong></div>
+          <div class="kpi-box"><span class="muted">Onaylı İş</span><strong id="techApprovedCount" class="ok-txt">0</strong></div>
+          <div class="kpi-box"><span class="muted">Kritik Parça</span><strong id="techLowStockCount" class="warn-txt">0</strong></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Parça</th><th>Araç</th><th>Stok</th><th>İşlem</th></tr></thead>
+            <tbody id="techStockBody"></tbody>
+          </table>
+        </div>
+        <h3 style="margin:6px 0 0;">İş Emirleri</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tarih</th><th>Plaka</th><th>İşlem</th><th>Durum</th><th>Onay</th></tr></thead>
+            <tbody id="techApptBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FINANS & KÂR (Sadece Yönetici) -->
+      <section id="page-finance" class="card hidden">
+        <div class="card-head">
+          <h2>Finans, Kâr Marjı &amp; Kullanım Analizi</h2>
+          <span class="badge">Yönetici Özel</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="muted">Toplam Ciro</span><strong id="finRev" class="ok-txt">0 TL</strong></div>
+          <div class="kpi-box"><span class="muted">Tahmini Maliyet</span><strong id="finCost" class="warn-txt">0 TL</strong></div>
+          <div class="kpi-box"><span class="muted">Net Kâr</span><strong id="finProfit" class="ok-txt">0 TL</strong></div>
+          <div class="kpi-box"><span class="muted">Kâr Marjı</span><strong id="finMargin">%34</strong></div>
+        </div>
+        <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="part-card"><strong>En Çok Kullanılan Parçalar</strong><div id="finTopParts" class="muted"></div></div>
+          <div class="part-card"><strong>En Çok Gelen Araçlar</strong><div id="finTopCars" class="muted"></div></div>
+        </div>
+      </section>
+
+      <!-- 8. KULLANICI & YÖNETİM -->
+      <section id="page-admin" class="card hidden">
+        <div class="card-head">
+          <h2>Yönetim Merkezi — Onay, Fiyat &amp; Katalog</h2>
+          <span class="badge">Komuta · Rütbe 2</span>
+        </div>
+        <div class="parts-grid">
+          <input id="newPartName" placeholder="Parça adı" />
+          <select id="newPartVin"></select>
+          <input id="newPartPrice" type="number" placeholder="Fiyat" />
+          <input id="newPartStock" type="number" placeholder="Stok" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="primary" id="addPartBtn">Parça Ekle</button>
+          <button type="button" class="bad" id="resetStoreBtn">Sıfırla</button>
+        </div>
+        <h3 style="margin:6px 0 0;">Randevu İptal Kontrolü</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tarih</th><th>Plaka</th><th>İşlem</th><th>Durum</th><th>İşlem</th></tr></thead>
+            <tbody id="adminApptBody"></tbody>
+          </table>
+        </div>
+        <h3 style="margin:6px 0 0;">Kayıtlı Kullanıcılar</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rol</th><th>E-posta</th><th>Durum</th></tr></thead>
+            <tbody>
+              <tr><td>Yönetici</td><td>ahmetemindegirmenbasi1818@gmail.com</td><td class="ok-txt">Aktif</td></tr>
+              <tr><td>Teknisyen</td><td>usta@automind.tr</td><td class="ok-txt">Aktif</td></tr>
+              <tr><td>Müşteri</td><td>musteri@automind.tr</td><td class="ok-txt">Aktif</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. KVKK SİSTEM -->
+      <section id="page-kvkk" class="card hidden">
+        <div class="card-head"><h2>KVKK Sistem &amp; Veri Koruma</h2></div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="muted">Plaka Maskeleme</span><strong class="ok-txt">Aktif</strong></div>
+          <div class="kpi-box"><span class="muted">Saklama Süresi</span><strong>Oturum / Yerel</strong></div>
+          <div class="kpi-box"><span class="muted">Rol Erişimi</span><strong>RBAC İzole</strong></div>
+          <div class="kpi-box"><span class="muted">İletişim Kaydı</span><strong>Maskeli</strong></div>
+        </div>
+        <div class="parts-grid">
+          <div class="part-card"><strong>Veri Minimizasyonu</strong><span class="muted">Randevularda yalnızca maskeli plaka ve işlem türü tutulur.</span></div>
+          <div class="part-card"><strong>Yetki Ayrımı</strong><span class="muted">Müşteri verileri diğer müşterilere açılmaz; teknisyen ve yönetici rolleri ayrılır.</span></div>
+          <div class="part-card"><strong>Saklama &amp; Silme</strong><span class="muted">Veriler tarayıcı localStorage alanında kalır; yönetici sıfırlama ile temizlenebilir.</span></div>
+        </div>
+      </section>
+
+      <!-- 10. AYARLAR & SİSTEM -->
+      <section id="page-settings" class="card hidden">
+        <div class="card-head"><h2>Ayarlar &amp; Sistem Bilgileri</h2></div>
+        <div class="parts-grid">
+          <div class="part-card"><strong>Platform</strong><span class="muted">AutoMind v5.1</span></div>
+          <div class="part-card"><strong>Kayıtlı Araç</strong><span class="muted" id="sysCarCount">0</span></div>
+          <div class="part-card"><strong>Kayıtlı Parça</strong><span class="muted" id="sysPartCount">0</span></div>
+          <div class="part-card"><strong>Tarayıcı Depolama</strong><span class="muted" id="sysStorageSize">-</span></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="exportJsonBtn">Yedek JSON İndir</button>
+          <button type="button" class="primary" id="openThemeFromSys">Tema Ayarını Aç</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>AutoMind v5.1</span>
+      <span class="muted">KVKK Maskeli</span>
+    </footer>
+  </div>
+
+  <!-- ÖDEME MODALI -->
+  <div class="modal-bg" id="payModal">
+    <div class="modal">
+      <div class="card-head">
+        <strong>Ödeme</strong>
+        <button type="button" id="closePayModal">✕</button>
+      </div>
+      <div id="payLines" style="display:grid;gap:5px;"></div>
+      <div class="row-between" style="border-top:1px solid var(--line);padding-top:8px;">
+        <span>Tutar</span>
+        <strong id="payTotal">0 TL</strong>
+      </div>
+      <select id="payMethod">
+        <option value="Havale / EFT">Havale / EFT</option>
+        <option value="WhatsApp">WhatsApp</option>
+        <option value="Kart">Kart</option>
+      </select>
+      <div id="payInfoBox" class="part-card">
+        <strong>Havale / EFT</strong>
+        <span class="muted">Alıcı: Ahmet Emin Değirmenbaşı</span>
+        <span class="muted">Açıklama: Araç plakası</span>
+      </div>
+      <input id="payRef" placeholder="Plaka / Referans" />
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="primary" id="confirmPayBtn">Ödeme Alındı</button>
+        <a id="waPayBtn" target="_blank" rel="noopener"><button type="button" class="ok">WhatsApp</button></a>
+      </div>
+      <div id="payDoneMsg" class="ok-txt"></div>
+    </div>
+  </div>
+
+  <!-- TEMA MODALI -->
+  <div class="modal-bg" id="themeModal">
+    <div class="modal" style="gap:14px;">
+      <div class="card-head">
+        <strong>Tema &amp; Görünüm Stüdyosu</strong>
+        <button type="button" id="closeThemeModal">✕</button>
+      </div>
+      <div class="parts-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="theme-slider-row">
+          <span class="muted">Mod</span>
+          <select id="themeMode">
+            <option value="dark">Koyu Atölye</option>
+            <option value="light">Açık Gündüz</option>
+          </select>
+        </div>
+        <div class="theme-slider-row">
+          <span class="muted">Yazı Ölçeği</span>
+          <select id="themeScale">
+            <option value="0.95">%95 Kompakt</option>
+            <option value="1">%100 Standart</option>
+            <option value="1.08">%108 Geniş</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="theme-slider-row">
+        <span class="muted">Vurgu Renk Paleti (Tek Tek Seçim)</span>
+        <div class="swatch-row" id="accentSwatches">
+          <button type="button" class="swatch-btn" data-color="#f97316"><span class="swatch-dot" style="background:#f97316;"></span>Turuncu</button>
+          <button type="button" class="swatch-btn" data-color="#22c55e"><span class="swatch-dot" style="background:#22c55e;"></span>Zümrüt</button>
+          <button type="button" class="swatch-btn" data-color="#38bdf8"><span class="swatch-dot" style="background:#38bdf8;"></span>Turbo Mavi</button>
+          <button type="button" class="swatch-btn" data-color="#a855f7"><span class="swatch-dot" style="background:#a855f7;"></span>Neon Mor</button>
+        </div>
+        <select id="themeAccent" class="hidden">
+          <option value="#f97316">Turuncu</option>
+          <option value="#22c55e">Yeşil</option>
+          <option value="#38bdf8">Mavi</option>
+          <option value="#a855f7">Mor</option>
+        </select>
+      </div>
+
+      <div class="theme-slider-row">
+        <div class="row-between"><span class="muted">Kontrast Ayarı</span><strong id="contrastVal">%100</strong></div>
+        <input id="themeContrast" type="range" min="85" max="125" step="5" value="100" />
+      </div>
+      <div class="theme-slider-row">
+        <div class="row-between"><span class="muted">Parlaklık Ayarı</span><strong id="brightnessVal">%100</strong></div>
+        <input id="themeBrightness" type="range" min="85" max="115" step="5" value="100" />
+      </div>
+
+      <div class="theme-preview-card">
+        <div class="row-between">
+          <strong>Canlı Önizleme</strong>
+          <span class="badge" id="previewAccentBadge">Vurgu Aktif</span>
+        </div>
+        <div class="muted">OBD-II Sağlık %95 · Fren Balata %88 · Yağ Basıncı Normal</div>
+      </div>
+
+      <div class="row-between">
+        <button type="button" id="resetThemeBtn">Varsayılana Dön</button>
+        <button type="button" class="primary" id="applyThemeDoneBtn">Kaydet &amp; Kapat</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- AI ASİSTAN & WHATSAPP -->
+  <button type="button" class="primary" id="aiToggleBtn" style="position:fixed;right:18px;bottom:18px;z-index:240;border-radius:999px;padding:11px 16px;">🤖 AutoMind AI</button>
+  <a id="waFloatBtn" href="https://wa.me/905446482518?text=Merhaba%20AutoMind%2C%20servis%20ve%20par%C3%A7a%20hakk%C4%B1nda%20bilgi%20almak%20istiyorum." target="_blank" rel="noopener" style="position:fixed;left:18px;bottom:18px;z-index:240;text-decoration:none;">
+    <button type="button" class="ok" style="border-radius:999px;padding:11px 16px;">💬 WhatsApp</button>
+  </a>
+
+  <div class="modal-bg" id="aiModal">
+    <div class="modal">
+      <div class="card-head">
+        <strong>AutoMind AI Asistan</strong>
+        <button type="button" id="closeAiModal">✕</button>
+      </div>
+      <div class="row-between" style="background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px;">
+        <span class="muted">Aktif Bağlam: 45 Araç · 24 Parça</span>
+        <span class="ok-txt" style="font-size:12px;">OBD Hazır</span>
+      </div>
+      <div id="aiMessages" style="display:grid;gap:8px;max-height:290px;overflow:auto;">
+        <div class="part-card"><strong>AutoMind AI</strong><span class="muted">Seçili aracın yağ/soğutma değerlerini, kritik stokları, randevu yükünü veya kâr marjını analiz edebilirim.</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" data-aiq="Yağ önerisi nedir?">Yağ Önerisi</button>
+          <button type="button" data-aiq="Kâr marjı ve ciro durumu nedir?">Kâr &amp; Ciro</button>
+          <button type="button" data-aiq="Kritik stokta hangi parçalar var?">Kritik Stok</button>
+          <button type="button" data-aiq="Randevu ve lift yoğunluğu nasıl?">Lift Yoğunluğu</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input id="aiInput" placeholder="Sorunuzu yazın..." style="flex:1;" />
+        <button type="button" class="primary" id="aiSendBtn">Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EKSPERTİZ YÜKLEME MODALI -->
+  <div class="modal-bg" id="inspectModal">
+    <div class="modal" style="text-align:center;gap:14px;">
+      <div class="inspect-ring-wrap">
+        <div class="inspect-ring"></div>
+        <strong id="inspectPct" style="font-size:14px;">%0</strong>
+      </div>
+      <strong id="inspectTitle">Araç ekspertizi yapılıyor...</strong>
+      <div class="muted" id="inspectStep">Şase QR ve OBD-II verileri doğrulanıyor</div>
+      <div class="inspect-bar">
+        <div class="inspect-bar-fill" id="inspectBarFill"></div>
+        <div class="inspect-bar-sweep"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- YOĞUNLUK & TAKVİM MODALI -->
+  <div class="modal-bg" id="densityModal">
+    <div class="modal" style="gap:14px;">
+      <div class="card-head">
+        <strong>Atölye Yoğunluğu &amp; Takvim Görünümü</strong>
+        <button type="button" id="closeDensityModal">✕</button>
+      </div>
+      <div class="parts-grid" style="grid-template-columns:repeat(3,1fr);">
+        <button type="button" class="role-pill active" data-dtab="hours">Saatlik</button>
+        <button type="button" class="role-pill" data-dtab="weekly">Haftalık</button>
+        <button type="button" class="role-pill" data-dtab="monthly">Aylık / Takvim</button>
+      </div>
+      <div id="densityTabBody" style="display:grid;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- MÜŞTERİ SEPET ÇEKMECESİ -->
+  <div class="cust-drawer-backdrop" id="custCartDrawer">
+    <div class="cust-drawer">
+      <div class="card-head">
+        <strong>Sepet Çekmecesi</strong>
+        <button type="button" id="closeCustCartDrawer">✕</button>
+      </div>
+      <div id="drawerCartItems" style="display:grid;gap:8px;"></div>
+      <div style="margin-top:auto;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px;">
+        <div class="row-between"><span>Toplam</span><strong id="drawerCartTotal">0 TL</strong></div>
+        <button type="button" class="primary" id="drawerPayBtn">Ödemeye Geç</button>
+        <button type="button" id="drawerClearBtn">Sepeti Temizle</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const KEY = "automind_v51_db";
+      const OWNER_MAIL = "ahmetemindegirmenbasi1818@gmail.com";
+      const WA_PHONE = "905446482518";
+
+      const FLEET_SEED = [
+        ["VF1RFA001", "Renault Megane 4", "5W-30 5.2L", "6.5L", "15.000 km", "QR-M4", "1.3 TCe EDC", "205/55 R16", "2027-08", "%95", "Kurumsal Filo"],
+        ["VF1RFA004", "Renault Megane 3", "5W-40 4.8L", "6.2L", "15.000 km", "QR-M3", "1.5 dCi", "205/55 R16", "2027-05", "%89", "Bireysel"],
+        ["TMBAH7002", "Skoda Octavia", "5W-30 4.3L", "6.0L", "15.000 km", "QR-OCT", "1.5 TSI DSG", "205/60 R16", "2027-11", "%92", "Kurumsal"],
+        ["TMBJH7006", "Skoda Superb", "0W-30 4.7L", "6.7L", "15.000 km", "QR-SUP", "2.0 TDI DSG", "235/45 R18", "2028-02", "%94", "VIP Filo"],
+        ["ZARGAE003", "Alfa Romeo Giulia", "0W-30 4.2L", "6.8L", "15.000 km", "QR-GIU", "2.0 Turbo AT8", "225/45 R18", "2027-10", "%96", "Özel Koleksiyon"],
+        ["ZAR937007", "Alfa Romeo Giulietta", "5W-40 4.4L", "6.3L", "15.000 km", "QR-GLT", "1.6 JTDM", "225/40 R18", "2027-04", "%88", "Bireysel"],
+        ["WBA8E9005", "BMW 320i F30", "5W-30 4.8L", "7.0L", "15.000 km", "QR-F30", "1.6 TwinPower", "225/50 R17", "2027-09", "%93", "Kurumsal"],
+        ["WBA5A7008", "BMW 520d G30", "0W-30 5.5L", "7.5L", "15.000 km", "QR-G30", "2.0d Steptronic", "245/45 R18", "2028-01", "%95", "VIP Filo"],
+        ["WDD205009", "Mercedes-Benz C200", "5W-30 6.6L", "7.2L", "15.000 km", "QR-C200", "1.5 EQ Boost", "225/50 R17", "2027-12", "%94", "Kurumsal"],
+        ["WDD213010", "Mercedes-Benz E220d", "0W-30 6.5L", "7.8L", "15.000 km", "QR-E220", "2.0d 9G-Tronic", "245/45 R18", "2028-03", "%96", "VIP Filo"],
+        ["WAUZZZ011", "Audi A4 Sedan", "0W-30 5.0L", "6.6L", "15.000 km", "QR-A4", "2.0 TDI S-Tronic", "225/50 R17", "2027-07", "%91", "Kurumsal"],
+        ["WAUZZZ012", "Audi Q5 Quattro", "0W-20 5.4L", "7.4L", "15.000 km", "QR-Q5", "40 TDI Quattro", "235/60 R18", "2027-12", "%93", "SUV Filo"],
+        ["WVWZZZ013", "Volkswagen Passat", "5W-30 4.7L", "6.4L", "15.000 km", "QR-PAS", "1.5 TSI DSG", "215/55 R17", "2027-06", "%90", "Kurumsal"],
+        ["WVWZZZ014", "Volkswagen Golf 8", "0W-20 4.3L", "6.1L", "15.000 km", "QR-GLF", "1.5 eTSI", "205/55 R16", "2028-01", "%95", "Bireysel"],
+        ["WVWZZZ015", "Volkswagen Tiguan", "0W-30 5.2L", "6.9L", "15.000 km", "QR-TIG", "1.5 TSI R-Line", "235/55 R18", "2027-11", "%92", "SUV Filo"],
+        ["NM0GE9016", "Ford Focus 4", "5W-20 4.2L", "5.9L", "15.000 km", "QR-FCS", "1.5 EcoBlue", "205/60 R16", "2027-05", "%87", "Ticari / Filo"],
+        ["WF0XXX017", "Ford Kuga Hybrid", "0W-20 4.5L", "6.5L", "15.000 km", "QR-KUG", "2.5 FHEV", "225/60 R18", "2028-04", "%96", "Hibrit Filo"],
+        ["TMAH38018", "Hyundai i30 N-Line", "5W-30 4.4L", "6.0L", "15.000 km", "QR-I30", "1.5 T-GDi", "225/40 R18", "2027-08", "%91", "Bireysel"],
+        ["KMHBU4019", "Hyundai Tucson", "0W-30 4.8L", "6.7L", "15.000 km", "QR-TUC", "1.6 CRDi DCT", "235/55 R18", "2027-10", "%93", "SUV Filo"],
+        ["KNAE58020", "Kia Sportage", "0W-30 4.8L", "6.6L", "15.000 km", "QR-SPT", "1.6 TGDi", "235/55 R18", "2028-02", "%94", "SUV Filo"],
+        ["NMTK33021", "Toyota Corolla Hybrid", "0W-16 4.2L", "5.7L", "15.000 km", "QR-CRL", "1.8 Hybrid e-CVT", "205/55 R16", "2028-05", "%97", "Hibrit Filo"],
+        ["JTDKN3022", "Toyota RAV4 AWD", "0W-20 4.6L", "6.8L", "15.000 km", "QR-RAV", "2.5 Hybrid", "225/60 R18", "2028-01", "%95", "SUV Filo"],
+        ["JHMFC1023", "Honda Civic Sedan", "0W-20 3.7L", "5.6L", "10.000 km", "QR-CVC", "1.5 VTEC Turbo", "215/50 R17", "2027-09", "%92", "Bireysel"],
+        ["1C4RJF024", "Jeep Compass", "0W-30 4.9L", "6.6L", "15.000 km", "QR-CMP", "1.3 GSE DDCT", "225/60 R17", "2027-07", "%90", "SUV Filo"],
+        ["VR3FCH025", "Peugeot 3008", "0W-30 4.5L", "6.4L", "15.000 km", "QR-3008", "1.2 PureTech", "225/55 R18", "2027-10", "%91", "SUV Filo"],
+        ["VXKFAH026", "Opel Astra L", "0W-20 4.0L", "5.8L", "15.000 km", "QR-AST", "1.2 Turbo AT8", "225/45 R17", "2028-03", "%94", "Kurumsal"],
+        ["ZFA312027", "Fiat Egea Cross", "0W-30 3.9L", "5.7L", "15.000 km", "QR-EGE", "1.6 M.Jet DCT", "215/55 R17", "2027-06", "%89", "Filo"],
+        ["VSSZZZ028", "Seat Leon FR", "0W-20 4.3L", "6.1L", "15.000 km", "QR-LEO", "1.5 eTSI DSG", "225/45 R17", "2027-12", "%93", "Bireysel"],
+        ["YV1PWA029", "Volvo XC60", "0W-20 5.6L", "7.3L", "15.000 km", "QR-XC60", "B4 Mild Hybrid", "235/60 R18", "2028-06", "%96", "VIP Filo"],
+        ["W0L000030", "Peugeot 508 GT", "0W-30 4.7L", "6.5L", "15.000 km", "QR-508", "1.6 PureTech", "235/45 R18", "2027-11", "%92", "Kurumsal"],
+        ["ZFA312031", "Fiat Tipo Sedan", "5W-30 4.1L", "5.8L", "15.000 km", "QR-TIP", "1.4 Fire", "195/65 R15", "2027-07", "%88", "Filo"],
+        ["VF1RFA032", "Renault Clio 5", "5W-30 4.2L", "5.6L", "15.000 km", "QR-CL5", "1.0 TCe", "195/55 R16", "2027-12", "%94", "Bireysel"],
+        ["WVWZZZ033", "Volkswagen Polo", "0W-20 4.0L", "5.5L", "15.000 km", "QR-POL", "1.0 TSI", "185/65 R15", "2028-01", "%92", "Bireysel"],
+        ["TMBAH7034", "Skoda Kamiq", "5W-30 4.3L", "6.0L", "15.000 km", "QR-KMQ", "1.5 TSI DSG", "205/55 R17", "2027-10", "%93", "SUV Filo"],
+        ["WBA8E9035", "BMW X1 sDrive", "0W-30 5.0L", "6.8L", "15.000 km", "QR-X1", "18i DCT", "225/55 R18", "2028-02", "%95", "Kurumsal"],
+        ["WDD205036", "Mercedes-Benz GLA", "5W-30 5.8L", "6.9L", "15.000 km", "QR-GLA", "200 7G-DCT", "235/50 R19", "2027-11", "%94", "VIP Filo"],
+        ["WAUZZZ037", "Audi A3 Sportback", "0W-20 4.3L", "6.0L", "15.000 km", "QR-A3", "35 TFSI", "225/45 R17", "2028-03", "%95", "Bireysel"],
+        ["NMTK33038", "Toyota C-HR Hybrid", "0W-16 4.2L", "5.8L", "15.000 km", "QR-CHR", "1.8 Hybrid", "225/50 R18", "2028-05", "%96", "Hibrit Filo"],
+        ["JHMFC1039", "Honda HR-V e:HEV", "0W-20 3.9L", "5.7L", "15.000 km", "QR-HRV", "1.5 e:HEV", "215/60 R17", "2028-04", "%94", "Hibrit Filo"],
+        ["VR3FCH040", "Peugeot 2008 GT", "0W-30 4.2L", "6.0L", "15.000 km", "QR-2008", "1.2 PureTech", "215/60 R17", "2027-09", "%91", "SUV Filo"],
+        ["VXKFAH041", "Opel Mokka GS", "0W-20 4.0L", "5.8L", "15.000 km", "QR-MOK", "1.2 Turbo", "215/55 R18", "2028-01", "%93", "Bireysel"],
+        ["KMHBU4042", "Hyundai Kona", "0W-30 4.5L", "6.1L", "15.000 km", "QR-KON", "1.6 T-GDi", "215/55 R17", "2027-08", "%90", "Filo"],
+        ["KNAE58043", "Kia Niro Hybrid", "0W-16 4.1L", "5.9L", "15.000 km", "QR-NIR", "1.6 GDI HEV", "205/60 R16", "2028-06", "%96", "Hibrit Filo"],
+        ["YV1PWA044", "Volvo XC40", "0W-20 5.4L", "7.0L", "15.000 km", "QR-XC40", "B4 AWD", "235/55 R18", "2028-02", "%95", "VIP Filo"],
+        ["1C4RJF045", "Jeep Renegade", "0W-30 4.6L", "6.3L", "15.000 km", "QR-RNG", "1.3 GSE", "215/60 R17", "2027-06", "%89", "SUV Filo"]
+      ];
+
+      const CARS = {};
+      const HIST = {};
+      const MECH = ["Murat Usta", "Kemal Usta", "Hakan Usta", "Selim Usta"];
+      FLEET_SEED.forEach(([vin, name, oil, coolant, period, qr, engine, tire, insp, health, owner], i) => {
+        CARS[vin] = { vin, name, oil, coolant, period, qr, engine, tire, insp, health, owner };
+        const m1 = MECH[i % MECH.length];
+        const m2 = MECH[(i + 1) % MECH.length];
+        HIST[vin] = [
+          {
+            date: `2026-0${(i % 9) + 1}-${String(10 + (i % 18)).padStart(2, "0")}`,
+            mechanic: m1,
+            cost: `${(3600 + (i % 7) * 650).toLocaleString("tr-TR")} TL`,
+            parts: [oil.split(" ")[0] + " Motor Yağı", "Yağ Filtresi", "Kabin Filtresi"],
+            note: `${name} periyodik bakım & OBD kontrolü`
+          },
+          {
+            date: `2025-1${(i % 2) ? 1 : 0}-${String(5 + (i % 20)).padStart(2, "0")}`,
+            mechanic: m2,
+            cost: `${(2400 + (i % 5) * 520).toLocaleString("tr-TR")} TL`,
+            parts: ["Ön Fren Balata Seti", "Balata Temizleyici"],
+            note: "Fren sistemi ve sıvı seviye kontrolü"
+          }
+        ];
+      });
+
+      const DEF = {
+        session: null,
+        vin: "VF1RFA001",
+        theme: { mode: "dark", accent: "#f97316", scale: "1" },
+        cars: CARS,
+        serviceHistory: HIST,
+        parts: [
+          { id: 1, vin: "VF1RFA001", name: "5W-30 Motor Yağı 5L", code: "RN0710", price: 1850, stock: 12 },
+          { id: 2, vin: "VF1RFA001", name: "Ön Fren Balata Seti", code: "BR-M4", price: 1450, stock: 4 },
+          { id: 3, vin: "VF1RFA004", name: "5W-40 Sentetik Yağ 5L", code: "RN0700", price: 1720, stock: 9 },
+          { id: 4, vin: "TMBAH7002", name: "5W-30 Servis Yağı 5L", code: "VW504", price: 1920, stock: 8 },
+          { id: 5, vin: "TMBAH7002", name: "Kabin Karbon Filtre", code: "FL-OCT", price: 620, stock: 3 },
+          { id: 6, vin: "TMBJH7006", name: "0W-30 LongLife Yağ 5L", code: "VW507", price: 2100, stock: 7 },
+          { id: 7, vin: "ZARGAE003", name: "0W-30 Selenia Yağ 4L", code: "AR-955", price: 2150, stock: 6 },
+          { id: 8, vin: "ZAR937007", name: "Hava Filtresi", code: "AF-GLT", price: 540, stock: 11 },
+          { id: 9, vin: "WBA8E9005", name: "BMW LL-04 5W-30 5L", code: "BM-LL04", price: 2450, stock: 5 },
+          { id: 10, vin: "WBA5A7008", name: "Dizel Yakıt Filtresi", code: "DF-G30", price: 1280, stock: 2 },
+          { id: 11, vin: "WDD205009", name: "MB 229.52 5W-30 5L", code: "MB-229", price: 2590, stock: 6 },
+          { id: 12, vin: "NMTK33021", name: "Toyota 0W-16 Hybrid 4L", code: "TY-016", price: 1980, stock: 9 },
+          { id: 13, vin: "YV1PWA029", name: "Volvo VCC RBS0-2AE 0W-20", code: "VL-020", price: 2680, stock: 4 },
+          { id: 14, vin: "VF1RFA001", name: "Yağ Filtresi OEM", code: "OF-M4", price: 420, stock: 18 },
+          { id: 15, vin: "TMBAH7002", name: "Arka Fren Balata Seti", code: "BR-OCT", price: 1190, stock: 7 },
+          { id: 16, vin: "WBA8E9005", name: "Kabin Polen Filtresi", code: "PF-F30", price: 690, stock: 14 },
+          { id: 17, vin: "WDD205009", name: "Hava Filtresi AMG-Line", code: "AF-C200", price: 780, stock: 10 },
+          { id: 18, vin: "NMTK33021", name: "İridyum Buji Takımı (4lü)", code: "SP-CRL", price: 2240, stock: 6 },
+          { id: 19, vin: "WVWZZZ014", name: "Şanzıman DSG Yağı 2L", code: "TR-GLF", price: 1650, stock: 5 },
+          { id: 20, vin: "ZARGAE003", name: "Ön Fren Disk Çifti", code: "DS-GIU", price: 3450, stock: 4 },
+          { id: 21, vin: "KMHBU4019", name: "Antifriz G12++ 3L", code: "CL-TUC", price: 610, stock: 15 },
+          { id: 22, vin: "YV1PWA029", name: "Silecek Takımı Aero", code: "WP-XC60", price: 890, stock: 11 },
+          { id: 23, vin: "VF1RFA032", name: "5W-30 Eco Yağ 4L", code: "RN-CL5", price: 1490, stock: 13 },
+          { id: 24, vin: "WBA8E9035", name: "Fren Hidroliği DOT4 1L", code: "BF-X1", price: 480, stock: 16 }
+        ],
+        cart: [],
+        orders: [],
+        appts: [
+          { id: 1, vin: "VF1RFA001", date: "2026-12-22", plate: "77 *** 12", bay: "Lift 1", service: "Yağ ve Filtre Bakımı", status: "Beklemede" },
+          { id: 2, vin: "WBA8E9005", date: "2026-12-23", plate: "34 *** 88", bay: "Lift 2", service: "Periyodik Bakım", status: "Onaylandı" },
+          { id: 3, vin: "NMTK33021", date: "2026-12-24", plate: "41 *** 54", bay: "Lift 3", service: "Klima & Sıvı Kontrolü", status: "Beklemede" }
+        ],
+        inbox: []
+      };
+
+      let DB;
+      try {
+        const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+        DB = raw && raw.cars && Object.keys(raw.cars).length >= 30 && Array.isArray(raw.parts)
+          ? Object.assign({}, DEF, raw)
+          : JSON.parse(JSON.stringify(DEF));
+      } catch { DB = JSON.parse(JSON.stringify(DEF)); }
+      DB.theme = Object.assign({}, DEF.theme, DB.theme || {});
+      DB.serviceHistory = Object.assign({}, DEF.serviceHistory, DB.serviceHistory || {});
+      const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch {} };
+      const $ = id => document.getElementById(id);
+      let toastTimer = null;
+      const toast = msg => {
+        const el = $("toast"); el.textContent = msg; el.classList.add("show");
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      };
+
+      const role = () => DB.session?.role || null;
+      const isCust = () => role() === "Musteri";
+      const isTech = () => role() === "Teknisyen";
+      const isAdmin = () => role() === "Yonetici";
+
+      function applyTheme() {
+        const contrast = Number(DB.theme.contrast || 100);
+        const brightness = Number(DB.theme.brightness || 100);
+        document.documentElement.dataset.theme = DB.theme.mode;
+        document.documentElement.style.setProperty("--accent", DB.theme.accent);
+        document.documentElement.style.setProperty("--scale", DB.theme.scale);
+        document.querySelector(".shell").style.filter = `contrast(${contrast}%) brightness(${brightness}%)`;
+        $("themeMode").value = DB.theme.mode;
+        $("themeAccent").value = DB.theme.accent;
+        $("themeScale").value = DB.theme.scale;
+        $("themeContrast").value = String(contrast);
+        $("themeBrightness").value = String(brightness);
+        $("contrastVal").textContent = `%${contrast}`;
+        $("brightnessVal").textContent = `%${brightness}`;
+        $("previewAccentBadge").textContent = DB.theme.accent;
+        document.querySelectorAll("#accentSwatches .swatch-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.color.toLowerCase() === String(DB.theme.accent).toLowerCase());
+        });
+      }
+      function syncThemeFromControls() {
+        DB.theme = {
+          mode: $("themeMode").value,
+          accent: $("themeAccent").value,
+          scale: $("themeScale").value,
+          contrast: Number($("themeContrast").value || 100),
+          brightness: Number($("themeBrightness").value || 100)
+        };
+        save(); applyTheme();
+      }
+      ["themeMode", "themeAccent", "themeScale", "themeContrast", "themeBrightness"].forEach(id => {
+        $(id).addEventListener("input", syncThemeFromControls);
+        $(id).addEventListener("change", syncThemeFromControls);
+      });
+      document.querySelectorAll("#accentSwatches .swatch-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          $("themeAccent").value = btn.dataset.color;
+          syncThemeFromControls();
+        });
+      });
+      $("resetThemeBtn")?.addEventListener("click", () => {
+        DB.theme = { mode: "dark", accent: "#f97316", scale: "1", contrast: 100, brightness: 100 };
+        save(); applyTheme(); toast("Tema varsayılana döndü");
+      });
+      $("applyThemeDoneBtn")?.addEventListener("click", () => {
+        $("themeModal").classList.remove("open");
+        toast("Tema kaydedildi");
+      });
+
+      function runProcessLoader(title, steps, onDone) {
+        const modal = $("inspectModal");
+        if (!modal) return onDone && onDone();
+        const titleEl = $("inspectTitle");
+        const stepEl = $("inspectStep");
+        const pctEl = $("inspectPct");
+        const fillEl = $("inspectBarFill");
+        titleEl.textContent = title;
+        modal.classList.add("open");
+        let idx = 0;
+        const total = steps.length;
+        const tick = () => {
+          const cur = steps[idx];
+          stepEl.textContent = cur.text;
+          pctEl.textContent = `%${cur.pct}`;
+          fillEl.style.width = `${cur.pct}%`;
+          idx++;
+          if (idx < total) {
+            setTimeout(tick, 420);
+          } else {
+            setTimeout(() => {
+              modal.classList.remove("open");
+              if (onDone) onDone();
+            }, 340);
+          }
+        };
+        tick();
+      }
+      const openTheme = () => $("themeModal").classList.add("open");
+      $("openThemeBtn").addEventListener("click", openTheme);
+      $("openThemeFromSys").addEventListener("click", openTheme);
+      $("closeThemeModal").addEventListener("click", () => $("themeModal").classList.remove("open"));
+      $("themeModal").addEventListener("click", e => { if (e.target === $("themeModal")) $("themeModal").classList.remove("open"); });
+
+      $("toggleSidebarBtn").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
+      $("mobileMenuBtn").addEventListener("click", () => $("sidebar").classList.toggle("mobile-open"));
+      $("topQuickBtn").addEventListener("click", () => $("topQuickPop").classList.toggle("open"));
+      $("closeQuickPop").addEventListener("click", () => $("topQuickPop").classList.remove("open"));
+
+      const PAGE_ROLES = {
+        "page-home": ["Musteri", "Teknisyen", "Yonetici"],
+        "page-parts": ["Musteri", "Teknisyen", "Yonetici"],
+        "page-qr": ["Teknisyen", "Yonetici"],
+        "page-history": ["Teknisyen", "Yonetici"],
+        "page-pricing": ["Musteri", "Teknisyen", "Yonetici"],
+        "page-service": ["Teknisyen", "Yonetici"],
+        "page-mail": ["Teknisyen", "Yonetici"],
+        "page-orders": ["Teknisyen", "Yonetici"],
+        "page-tech": ["Teknisyen"],
+        "page-finance": ["Yonetici"],
+        "page-admin": ["Yonetici"],
+        "page-kvkk": ["Teknisyen", "Yonetici"],
+        "page-settings": ["Teknisyen", "Yonetici"]
+      };
+
+      function openPage(pageId) {
+        if (!PAGE_ROLES[pageId]?.includes(role())) return toast("Bu ekran kapalı.");
+        document.querySelectorAll("main > section[id^='page-']").forEach(s => s.classList.add("hidden"));
+        $(pageId).classList.remove("hidden");
+        $("welcomeBanner").classList.toggle("hidden", pageId !== "page-home");
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === pageId));
+        $("sidebar").classList.remove("mobile-open");
+        $("topQuickPop").classList.remove("open");
+      }
+
+      function populateCarSelects() {
+        const cars = Object.values(DB.cars);
+        const opts = cars.map(c => `<option value="${c.vin}">${c.name} (${c.vin})</option>`).join("");
+        $("custVinSelect").innerHTML = opts;
+        $("srvVinSelect").innerHTML = opts;
+        $("newPartVin").innerHTML = opts;
+        $("partsCarFilter").innerHTML = `<option value="ALL">Tüm Araçlar (${cars.length})</option>` + opts;
+        $("vinDatalist").innerHTML = cars.map(c => `<option value="${c.vin}">${c.name} · ${c.qr}</option>`).join("");
+        $("qrQuickButtons").innerHTML = cars.slice(0, 5).map(c => `<button type="button" data-qr="${c.vin}">${c.name}</button>`).join("");
+        document.querySelectorAll("[data-qr]").forEach(b => b.addEventListener("click", () => renderQr(b.dataset.qr)));
+        
+      }
+
+      function applyRole() {
+        const r = role();
+        if (!r) { $("authScreen").classList.remove("hide"); return; }
+        $("authScreen").classList.add("hide");
+        $("userBadge").textContent = `${r} · ${DB.session.email}`;
+        document.querySelectorAll("[data-roles]").forEach(el => {
+          el.classList.toggle("hidden", !el.dataset.roles.split(",").includes(r));
+        });
+        $("custVinSelect").classList.toggle("hidden", !isCust());
+        $("partsCarFilter").classList.toggle("hidden", isCust());
+        $("custVinSelect").value = DB.vin;
+        $("welcomeSub").textContent = isCust()
+          ? "Servis talebi oluşturabilir ve 30 araçlık katalogdan uyumlu parça seçebilirsiniz."
+          : isTech() ? "Atölye iş emirleri, şase QR kartları ve stok ekranı aktif." : "Yönetim, katalog ve 30 araçlık filo kontrolü aktif.";
+        document.body.classList.toggle("cust-mode", isCust());
+        document.body.classList.toggle("admin-mode", isAdmin());
+        $("custWorkspace").classList.toggle("hidden", !isCust());
+        if (!isCust()) {
+          $("homeMainCol")?.classList.remove("hidden");
+          $("custTabParts")?.classList.add("hidden");
+          $("custTabAsk")?.classList.add("hidden");
+        }
+        if (isCust()) {
+          const askCard = $("custAskBox");
+          if (askCard && $("custTabAsk") && ! $("custTabAsk").contains(askCard)) {
+            $("custTabAsk").appendChild(askCard);
+          }
+          setCustTab("overview");
+        } else {
+          const aside = document.querySelector("#page-home > aside");
+          const askCard = $("custAskBox");
+          if (aside && askCard && !aside.contains(askCard)) {
+            aside.prepend(askCard);
+          }
+        }
+        openPage("page-home");
+        renderAll();
+      }
+
+      document.querySelectorAll("[data-demo]").forEach(b => b.addEventListener("click", () => {
+        const [r, em, vin] = b.dataset.demo.split("|");
+        DB.session = { role: r, email: em }; DB.vin = vin; save(); applyRole();
+      }));
+      const ROLE_EMAILS = {
+        Musteri: "musteri@automind.tr",
+        Teknisyen: "usta@automind.tr",
+        Yonetici: "ahmetemindegirmenbasi1818@gmail.com"
+      };
+      document.querySelectorAll("#rolePills .role-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#rolePills .role-pill").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const r = btn.dataset.role;
+          $("loginRole").value = r;
+          if ($("loginEmail") && ROLE_EMAILS[r]) {
+            $("loginEmail").value = ROLE_EMAILS[r];
+          }
+        });
+      });
+      $("loginForm").addEventListener("submit", e => {
+        e.preventDefault();
+        if (($("loginPass").value || "").trim() !== "1234") { $("authErr").textContent = "Parola: 1234"; return; }
+        $("authErr").textContent = "";
+        const selectedRole = $("loginRole").value;
+        const selectedEmail = ($("loginEmail").value || "user@automind.tr").trim();
+        const bar = $("authCarProgress");
+        if (bar) bar.style.width = "35%";
+        runProcessLoader("Atölye oturumu açılıyor...", [
+          { pct: 35, text: "Jant & OBD-II bağlantısı kuruluyor..." },
+          { pct: 75, text: "30 araçlık filo verileri yükleniyor..." },
+          { pct: 100, text: "Panel hazır, yönlendiriliyor..." }
+        ], () => {
+          if (bar) bar.style.width = "100%";
+          DB.session = { role: selectedRole, email: selectedEmail };
+          save(); applyRole();
+          setTimeout(() => { if (bar) bar.style.width = "0%"; }, 400);
+        });
+      });
+      $("logoutBtn").addEventListener("click", () => {
+        runProcessLoader("Çıkış yapılıyor...", [
+          { pct: 40, text: "Jant & lift sensörleri güvenli konuma alınıyor..." },
+          { pct: 85, text: "Oturum verileri kaydediliyor..." },
+          { pct: 100, text: "Çıkış tamamlandı..." }
+        ], () => { DB.session = null; save(); applyRole(); });
+      });
+
+      function renderDensityTab(tab) {
+        const box = $("densityTabBody");
+        if (!box) return;
+        if (tab === "hours") {
+          box.innerHTML = [
+            ["09:00 – 11:00", "%85", "Lift 1 & 2 Dolu"],
+            ["11:00 – 14:00", "%75", "Yağ & Filtre Yoğun"],
+            ["14:00 – 17:00", "%65", "Ekspertiz Müsait"],
+            ["17:00 – 19:00", "%45", "Hızlı Teslimat"]
+          ].map(([t, p, n]) => `<div class="part-card"><div class="row-between"><strong>${t}</strong><span class="ok-txt">${p}</span></div><span class="muted">${n}</span></div>`).join("");
+        } else if (tab === "weekly") {
+          box.innerHTML = [
+            ["Pzt – Çar", "%78", "Kurumsal Filo Bakımları"],
+            ["Per – Cum", "%82", "Periyodik & Fren Servisi"],
+            ["Cumartesi", "%75", "Bireysel & QR Ekspertiz"]
+          ].map(([d, p, n]) => `<div class="part-card"><div class="row-between"><strong>${d}</strong><span class="ok-txt">${p}</span></div><span class="muted">${n}</span></div>`).join("");
+        } else {
+          const days = Array.from({ length: 28 }, (_, i) => i + 1);
+          box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;">` +
+            days.map(d => `<div class="part-card" style="padding:8px;text-align:center;"><strong>${d}</strong><span class="muted" style="font-size:11px;">${d % 5 === 0 ? "%90" : "%70"}</span></div>`).join("") +
+            `</div>`;
+        }
+      }
+      $("densityBadge")?.addEventListener("click", () => {
+        renderDensityTab("hours");
+        $("densityModal")?.classList.add("open");
+      });
+      $("closeDensityModal")?.addEventListener("click", () => $("densityModal")?.classList.remove("open"));
+      document.querySelectorAll("[data-dtab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-dtab]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderDensityTab(btn.dataset.dtab);
+        });
+      });
+      document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => openPage(b.dataset.page)));
+      $("custVinSelect").addEventListener("change", e => { DB.vin = e.target.value; save(); renderAll(); });
+      $("partsCarFilter").addEventListener("change", renderParts);
+
+      function partCardsHtml(list) {
+        return list.map(p => `
+          <div class="part-card">
+            <div class="part-top"><span>${p.code}</span><span>${p.price} TL</span></div>
+            <strong>${p.name}</strong>
+            <span class="muted">${DB.cars[p.vin]?.name || p.vin}</span>
+            <span class="${p.stock <= 3 ? "bad-txt" : "ok-txt"}">Stok: ${p.stock}</span>
+            <button type="button" class="primary" data-add="${p.id}" ${p.stock <= 0 ? "disabled" : ""}>Sepete Ekle</button>
+          </div>`).join("");
+      }
+
+      function renderParts() {
+        const filterVin = $("partsCarFilter").value || "ALL";
+        const list = isCust()
+          ? DB.parts.filter(p => p.vin === DB.vin)
+          : (filterVin === "ALL" ? DB.parts : DB.parts.filter(p => p.vin === filterVin));
+        $("homePartsGrid").innerHTML = partCardsHtml(list.slice(0, 4));
+        $("partsGrid").innerHTML = partCardsHtml(list);
+      }
+
+      const cartSum = () => DB.cart.reduce((s, i) => s + (DB.parts.find(p => p.id === i.id)?.price || 0) * i.qty, 0);
+      function renderCart() {
+        const qtySum = DB.cart.reduce((s, i) => s + i.qty, 0);
+        $("cartCount").textContent = String(qtySum);
+        $("partsCartBadge").textContent = `Sepet: ${cartSum()} TL`;
+        $("cartTotal").textContent = `${cartSum()} TL`;
+        $("openPayBtn").disabled = !DB.cart.length;
+        $("partsPayBtn").disabled = !DB.cart.length;
+        if (!DB.cart.length) {
+          $("cartItems").innerHTML = `<div class="muted">Sepet boş.</div>`;
+          return;
+        }
+        const cartHtml = DB.cart.map(i => {
+          const p = DB.parts.find(x => x.id === i.id); if (!p) return "";
+          return `<div class="part-card">
+            <div class="row-between"><strong>${p.name}</strong><span>${p.price * i.qty} TL</span></div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" data-q="${p.id}|-1">-</button><span>${i.qty}</span><button type="button" data-q="${p.id}|1">+</button>
+              <button type="button" class="bad" data-del="${p.id}">Sil</button>
+            </div></div>`;
+        }).join("");
+        $("cartItems").innerHTML = cartHtml;
+        if ($("drawerCartItems")) {
+          $("drawerCartItems").innerHTML = DB.cart.length ? cartHtml : `<div class="muted">Sepetiniz şu an boş.</div>`;
+          $("drawerCartTotal").textContent = `${cartSum()} TL`;
+          $("drawerPayBtn").disabled = !DB.cart.length;
+        }
+        if ($("custCartSummary")) {
+          $("custCartSummary").textContent = `${qtySum} ürün · ${cartSum()} TL`;
+        }
+      }
+
+      function onAddPart(e) {
+        const id = Number(e.target.closest("button")?.dataset.add); if (!id) return;
+        const p = DB.parts.find(x => x.id === id); if (!p || p.stock <= 0) return toast("Stok yok.");
+        const row = DB.cart.find(x => x.id === id);
+        if (row) { if (row.qty >= p.stock) return toast("Stok sınırında."); row.qty++; } else DB.cart.push({ id, qty: 1 });
+        save(); renderCart(); toast("Sepete eklendi");
+      }
+      $("homePartsGrid").addEventListener("click", onAddPart);
+      $("partsGrid").addEventListener("click", onAddPart);
+
+      $("cartItems").addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.del) { DB.cart = DB.cart.filter(x => x.id !== Number(b.dataset.del)); save(); renderCart(); return; }
+        if (b.dataset.q) {
+          const [id, d] = b.dataset.q.split("|").map(Number);
+          const p = DB.parts.find(x => x.id === id); const row = DB.cart.find(x => x.id === id);
+          if (!row || !p) return;
+          const next = row.qty + d;
+          if (next <= 0) DB.cart = DB.cart.filter(x => x.id !== id);
+          else if (next <= p.stock) row.qty = next; else return toast("Stok yetersiz.");
+          save(); renderCart();
+        }
+      });
+      $("clearCartBtn").addEventListener("click", () => { DB.cart = []; save(); renderCart(); });
+
+      function syncWaPay() {
+        const txt = `AutoMind Sipariş · ${cartSum()} TL · Plaka: ${$("payRef").value || "-"}`;
+        $("waPayBtn").href = `https://wa.me/${WA_PHONE}?text=` + encodeURIComponent(txt);
+      }
+      function openPay() {
+        if (!DB.cart.length) return;
+        $("payLines").innerHTML = DB.cart.map(i => {
+          const p = DB.parts.find(x => x.id === i.id);
+          return p ? `<div class="row-between"><span>${p.name} x${i.qty}</span><strong>${p.price * i.qty} TL</strong></div>` : "";
+        }).join("");
+        $("payTotal").textContent = `${cartSum()} TL`;
+        $("payDoneMsg").textContent = "";
+        syncWaPay();
+        $("payModal").classList.add("open");
+      }
+      $("openPayBtn").addEventListener("click", openPay);
+      $("partsPayBtn").addEventListener("click", openPay);
+      $("payRef").addEventListener("input", syncWaPay);
+      $("payMethod").addEventListener("change", () => {
+        $("payInfoBox").style.display = $("payMethod").value === "Havale / EFT" ? "grid" : "none";
+      });
+      $("closePayModal").addEventListener("click", () => $("payModal").classList.remove("open"));
+      $("payModal").addEventListener("click", e => { if (e.target === $("payModal")) $("payModal").classList.remove("open"); });
+
+      $("confirmPayBtn").addEventListener("click", () => {
+        if (!DB.cart.length) return;
+        for (const r of DB.cart) {
+          const p = DB.parts.find(x => x.id === r.id);
+          if (!p || p.stock < r.qty) return toast("Stok yetersiz.");
+        }
+        runProcessLoader("Ödeme işleniyor...", [
+          { pct: 40, text: "Parça stokları rezerve ediliyor..." },
+          { pct: 80, text: "Fatura ve servis kaydı oluşturuluyor..." },
+          { pct: 100, text: "Ödeme onaylandı..." }
+        ], () => {
+        let total = 0; const names = [];
+        for (const r of DB.cart) {
+          const p = DB.parts.find(x => x.id === r.id);
+          p.stock -= r.qty; total += p.price * r.qty; names.push(`${p.name} x${r.qty}`);
+        }
+        DB.orders.unshift({
+          time: new Date().toLocaleTimeString(),
+          user: `${role()} · ${DB.session.email}`,
+          vin: DB.vin, items: names.join(", "), pay: $("payMethod").value, status: "Ödeme alındı", total
+        });
+        if (!DB.serviceHistory[DB.vin]) DB.serviceHistory[DB.vin] = [];
+        DB.serviceHistory[DB.vin].unshift({
+          date: new Date().toISOString().slice(0, 10),
+          mechanic: isTech() ? (DB.session?.email || "Teknisyen") : "AutoMind Parça Satışı",
+          cost: `${total.toLocaleString("tr-TR")} TL`,
+          parts: names,
+          note: `Ödeme: ${$("payMethod").value}`
+        });
+        DB.cart = []; save(); renderAll();
+        $("payDoneMsg").textContent = `Ödeme alındı · ${total} TL`;
+        toast("Ödeme alındı");
+        });
+      });
+
+      function renderOrders() {
+        $("ordersBody").innerHTML = DB.orders.length
+          ? DB.orders.map(o => `<tr><td>${o.time}</td><td>${o.user}</td><td>${o.vin}</td><td>${o.items}</td><td>${o.pay}</td><td class="ok-txt">${o.status}</td><td><strong>${o.total} TL</strong></td></tr>`).join("")
+          : `<tr><td colspan="7" class="muted">Kayıt yok.</td></tr>`;
+      }
+
+      function renderQrMatrix(seedStr) {
+        let hash = 2166136261;
+        for (let i = 0; i < seedStr.length; i++) {
+          hash ^= seedStr.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        const cells = [];
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 7; c++) {
+            const isCorner = (r < 2 && c < 2) || (r < 2 && c > 4) || (r > 4 && c < 2);
+            const bit = (hash >>> ((r * 7 + c) % 24)) & 1;
+            const cls = isCorner ? "qr-cell acc" : (bit ? "qr-cell on" : "qr-cell");
+            cells.push(`<span class="${cls}"></span>`);
+          }
+        }
+        $("qrMatrix").innerHTML = cells.join("");
+      }
+
+      function renderQr(code) {
+        const k = (code || "").trim().toUpperCase();
+        const c = Object.values(DB.cars).find(x => x.vin === k || x.qr === k) || DB.cars[DB.vin] || DB.cars.VF1RFA001;
+        DB.vin = c.vin;
+        $("qrInput").value = c.vin;
+        $("qrCodeBadge").textContent = c.qr;
+        $("qrHealthBadge").textContent = `Sağlık: ${c.health || "%92"}`;
+        $("qrCarName").textContent = c.name;
+        $("qrVinText").textContent = `Şase: ${c.vin}`;
+        $("qrOwnerText").textContent = `Segment: ${c.owner || "Filo"}`;
+        $("qrOil").textContent = c.oil;
+        $("qrCoolant").textContent = c.coolant;
+        $("qrPeriod").textContent = c.period;
+        $("qrEngine").textContent = c.engine || "-";
+        $("qrTire").textContent = c.tire || "-";
+        $("qrInsp").textContent = c.insp || "-";
+        renderQrMatrix(c.vin + c.qr);
+
+        const matched = DB.parts.filter(p => p.vin === c.vin);
+        $("qrPartsList").innerHTML = matched.length
+          ? matched.map(p => `<div class="row-between" style="border-bottom:1px solid var(--line);padding-bottom:6px;"><div><strong>${p.name}</strong><div class="muted">${p.code}</div></div><span class="${p.stock <= 3 ? "bad-txt" : "ok-txt"}">${p.price} TL · Stok ${p.stock}</span></div>`).join("")
+          : `<div class="muted">Bu şase için katalogda standart yağ/filtre seti uyumludur.</div>`;
+
+        const history = DB.serviceHistory[c.vin] || [];
+        $("qrHistoryCount").textContent = `${history.length} Kayıt`;
+        $("qrHistoryList").innerHTML = history.length
+          ? history.map(h => `
+              <div class="history-item">
+                <div class="history-meta">
+                  <div><strong>${h.date}</strong> · <span class="muted">Usta:</span> <strong>${h.mechanic}</strong></div>
+                  <span class="ok-txt">${h.cost}</span>
+                </div>
+                <div class="muted">${h.note || ""}</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${(h.parts || []).map(pt => `<span class="pill-tag">${pt}</span>`).join("")}
+                </div>
+              </div>`).join("")
+          : `<div class="muted">Bu araç için kayıtlı servis geçmişi bulunmuyor.</div>`;
+      }
+      $("qrBtn").addEventListener("click", () => renderQr($("qrInput").value));
+      $("qrCopyBtn").addEventListener("click", () => {
+        const text = `${$("qrCarName").textContent} | ${$("qrVinText").textContent} | Yağ: ${$("qrOil").textContent}`;
+        navigator.clipboard?.writeText(text).catch(() => {});
+        toast("Teknik kart kopyalandı");
+      });
+      $("qrPrintBtn").addEventListener("click", () => {
+        const c = DB.cars[DB.vin];
+        if (c && $("qrExpertSummary")) {
+          $("qrExpertDate").textContent = new Date().toISOString().slice(0,10);
+          $("qrExpertSummary").textContent = `${c.name} (${c.vin}) · QR: ${c.qr} · Sağlık: ${c.health} · Yağ: ${c.oil} · Muayene: ${c.insp}`;
+        }
+        runProcessLoader("Araç ekspertizi yapılıyor...", [
+          { pct: 32, text: "Tekerlek ve şase QR sensörleri taranıyor..." },
+          { pct: 70, text: "OBD-II ve sıvı değerleri doğrulanıyor..." },
+          { pct: 100, text: "Ekspertiz özeti yazdırılmaya hazırlanıyor..." }
+        ], () => window.print());
+      });
+      $("historySearch")?.addEventListener("input", renderHistoryPage);
+      $("sendAskBtn")?.addEventListener("click", () => {
+        const txt = ($("askInput").value || "").trim();
+        if (!txt) return toast("Sorunuzu yazın.");
+        DB.questions = DB.questions || [];
+        const topic = $("askTopic").value;
+        const reply = topic.includes("Yağ") ? "Tahmini 3.200 TL (filtre + işçilik dahil)." : "Ustamız randevu/şase bilgisiyle en kısa sürede dönüş yapacaktır.";
+        DB.questions.unshift({ time: new Date().toLocaleTimeString("tr-TR"), topic, text: txt, reply });
+        $("askInput").value = "";
+        save(); renderQuestions(); toast("Soru iletildi");
+      });
+      $("aiToggleBtn")?.addEventListener("click", () => $("aiModal").classList.add("open"));
+      $("closeAiModal")?.addEventListener("click", () => $("aiModal").classList.remove("open"));
+      document.querySelectorAll("[data-aiq]").forEach(btn => {
+        btn.addEventListener("click", () => { $("aiInput").value = btn.dataset.aiq; $("aiSendBtn").click(); });
+      });
+      $("aiSendBtn")?.addEventListener("click", () => {
+        const q = ($("aiInput").value || "").trim();
+        if (!q) return;
+        const c = DB.cars[DB.vin];
+        let ans = "Tahmini periyodik bakım 3.200–5.400 TL bandındadır; Şase QR sekmesinden ekspertiz özeti alabilirsiniz.";
+        if (q.toLowerCase().includes("yağ")) {
+          ans = `${c?.name || "Seçili araç"} için önerilen yağ: ${c?.oil || "5W-30"}, soğutma: ${c?.coolant || "6.5L"}, periyot: ${c?.period || "15.000 km"}.`;
+        } else if (q.toLowerCase().includes("kâr") || q.toLowerCase().includes("ciro")) {
+          ans = `Mevcut katalog değeri ${DB.parts.reduce((s,p)=>s+p.price*p.stock,0).toLocaleString("tr-TR")} TL; tahmini brüt marj %34, onaylı iş emri ${DB.appts.filter(a=>a.status==="Onaylandı").length} adet.`;
+        } else if (q.toLowerCase().includes("stok") || q.toLowerCase().includes("kritik")) {
+          const low = DB.parts.filter(p=>p.stock<=4).map(p=>`${p.name} (${p.stock})`).slice(0,4).join(", ");
+          ans = low ? `Kritik stoklu parçalar: ${low}.` : "Kritik seviyede parça bulunmuyor.";
+        }
+        $("aiMessages").innerHTML += `<div class="part-card"><strong>Siz</strong><span>${q}</span></div><div class="part-card"><strong>AutoMind AI</strong><span class="muted">${ans}</span></div>`;
+        $("aiInput").value = "";
+      });
+
+      function maskPlate(rawVal) {
+        const raw = (rawVal || "77ABC12").toUpperCase().replace(/\s+/g, "");
+        return raw.length >= 4 ? `${raw.slice(0,2)} *** ${raw.slice(-2)}` : "77 *** 12";
+      }
+
+      $("homeCreateBtn").addEventListener("click", () => {
+        runProcessLoader("Servis talebi oluşturuluyor...", [
+          { pct: 45, text: "Lift uygunluğu kontrol ediliyor..." },
+          { pct: 100, text: "Randevu kaydı işleniyor..." }
+        ], () => {
+          DB.appts.unshift({
+            id: Date.now(), vin: DB.vin,
+            date: $("homeDate").value || "2026-12-23",
+            plate: maskPlate($("homePlate").value),
+            bay: "Lift 1",
+            service: $("homeService").value, status: "Beklemede"
+          });
+          save(); renderAppts(); toast("Talep oluşturuldu");
+        });
+      });
+
+      $("srvAddBtn").addEventListener("click", () => {
+        const vin = $("srvVinSelect").value || DB.vin;
+        DB.appts.unshift({
+          id: Date.now(),
+          vin,
+          date: $("srvDate").value || "2026-12-25",
+          plate: maskPlate($("srvPlate").value),
+          bay: ($("srvBay").value || "Lift 1").split("—")[0].trim(),
+          service: $("srvType").value,
+          status: "Beklemede"
+        });
+        $("srvPlate").value = "";
+        save(); renderAppts(); toast("Randevu planlandı");
+      });
+
+      function renderAppts() {
+        const list = isCust() ? DB.appts.filter(a => a.vin === DB.vin) : DB.appts;
+        const row = a => `<tr><td>${a.date}</td><td>${DB.cars[a.vin]?.name || a.vin}</td><td>${a.plate}</td><td>${a.service}</td><td>${a.status}</td></tr>`;
+        $("homeApptBody").innerHTML = list.map(row).join("");
+        $("serviceApptBody").innerHTML = DB.appts.map(a => `
+          <tr><td>${a.date}</td><td>${DB.cars[a.vin]?.name || a.vin}</td><td>${a.plate}</td><td>${a.bay || "Lift 1"}</td><td>${a.service}</td><td>${a.status}</td></tr>`).join("");
+        $("techApptBody").innerHTML = DB.appts.map(a => `
+          <tr><td>${a.date}</td><td>${a.plate}</td><td>${a.service}</td><td>${a.status}</td>
+          <td><button type="button" class="ok" data-ast="${a.id}|Onaylandı">Onayla</button></td></tr>`).join("");
+        $("adminApptBody").innerHTML = DB.appts.map(a => `
+          <tr><td>${a.date}</td><td>${a.plate}</td><td>${a.service}</td><td>${a.status}</td>
+          <td><button type="button" class="bad" data-ast="${a.id}|İptal">İptal</button></td></tr>`).join("");
+        const pending = DB.appts.filter(a => a.status === "Beklemede").length;
+        const approved = DB.appts.filter(a => a.status === "Onaylandı").length;
+        const low = DB.parts.filter(p => p.stock <= 3).length;
+        $("srvTotalCount").textContent = String(DB.appts.length);
+        $("srvApprovedCount").textContent = String(approved);
+        $("srvPendingCount").textContent = String(pending);
+        $("techPendingCount").textContent = String(pending);
+        $("techApprovedCount").textContent = String(approved);
+        $("techLowStockCount").textContent = String(low);
+        const load = `%${Math.min(95, 45 + DB.appts.filter(a => a.status !== "İptal").length * 10)}`;
+        $("densityBadge").innerHTML = `<span>📅</span><span>Yoğunluk ${load}</span>`;
+        $("homeLoadText").textContent = load;
+      }
+
+      function onApptAction(e) {
+        const raw = e.target.closest("button")?.dataset.ast; if (!raw) return;
+        const [id, st] = raw.split("|");
+        if (st === "İptal" && !isAdmin()) return toast("Yetki yok.");
+        const a = DB.appts.find(x => x.id === Number(id)); if (a) { a.status = st; save(); renderAppts(); toast(st); }
+      }
+      $("techApptBody").addEventListener("click", onApptAction);
+      $("adminApptBody").addEventListener("click", onApptAction);
+
+      function renderTechStock() {
+        $("techStockBody").innerHTML = DB.parts.map(p => `
+          <tr><td>${p.name}</td><td>${DB.cars[p.vin]?.name || p.vin}</td><td>${p.stock}</td>
+          <td><button type="button" class="ok" data-dec="${p.id}">-1</button></td></tr>`).join("");
+      }
+      $("techStockBody").addEventListener("click", e => {
+        const p = DB.parts.find(x => x.id === Number(e.target.closest("button")?.dataset.dec));
+        if (p && p.stock > 0) { p.stock--; save(); renderAll(); toast("Stok düştü"); }
+      });
+
+      $("addPartBtn").addEventListener("click", () => {
+        if (!isAdmin()) return toast("Yetki yok.");
+        DB.parts.push({
+          id: Date.now(), vin: $("newPartVin").value,
+          name: ($("newPartName").value || "Yağ Filtresi").trim(),
+          code: "OEM-" + Math.floor(100 + Math.random() * 900),
+          price: Math.max(1, Number($("newPartPrice").value || 700)),
+          stock: Math.max(0, Number($("newPartStock").value || 10))
+        });
+        $("newPartName").value = $("newPartPrice").value = $("newPartStock").value = "";
+        save(); renderAll(); toast("Eklendi");
+      });
+      $("resetStoreBtn").addEventListener("click", () => { if (!isAdmin()) return toast("Yetki yok."); try { localStorage.removeItem(KEY); } catch {} location.reload(); });
+
+      $("sendMailBtn").addEventListener("click", () => {
+        const sender = ($("mailSender").value || DB.session?.email || "").trim();
+        const cat = $("mailCategory").value;
+        const prio = $("mailPriority").value;
+        const plate = ($("mailPlate").value || "-").trim();
+        const subj = ($("mailSubject").value || "").trim();
+        const body = ($("mailBody").value || "").trim();
+        if (!sender || !subj || !body) {
+          $("mailFeedback").className = "bad-txt";
+          $("mailFeedback").textContent = "Hata: Gönderen e-posta, konu ve talep içeriği boş bırakılamaz.";
+          toast("Lütfen zorunlu alanları doldurun");
+          return;
+        }
+        $("mailFeedback").className = "ok-txt";
+        DB.inbox.unshift({
+          time: new Date().toLocaleString("tr-TR"),
+          sender: `${$("mailName").value || role()} · ${sender}`,
+          cat, prio,
+          subj: `${subj} (${plate})`,
+          body
+        });
+        save(); renderInbox();
+        $("mailtoTrigger").href = `mailto:${OWNER_MAIL}?subject=${encodeURIComponent(`[${prio}] ${cat}: ${subj}`)}&body=${encodeURIComponent(`Gönderen: ${sender}\nPlaka: ${plate}\n\n${body}`)}`;
+        $("mailFeedback").textContent = `Bildirim ${OWNER_MAIL} adresine hazırlandı ve kutuya eklendi.`;
+        $("mailBody").value = "";
+        toast("Mail bildirimi hazır");
+      });
+      function renderInbox() {
+        $("inboxBody").innerHTML = DB.inbox.length
+          ? DB.inbox.map(i => `<tr><td>${i.time}</td><td>${i.sender}</td><td>${i.cat || "-"}</td><td>${i.prio || "Normal"}</td><td>${i.subj}</td><td>${i.body}</td></tr>`).join("")
+          : `<tr><td colspan="6" class="muted">Kayıt yok.</td></tr>`;
+      }
+
+      function renderSystemMeta() {
+        $("sysCarCount").textContent = String(Object.keys(DB.cars).length);
+        $("sysPartCount").textContent = String(DB.parts.length);
+        const bytes = new Blob([JSON.stringify(DB)]).size;
+        $("sysStorageSize").textContent = `${(bytes / 1024).toFixed(1)} KB`;
+      }
+      $("exportJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(DB, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "automind-yedek.json"; a.click();
+        URL.revokeObjectURL(url);
+        toast("Yedek indirildi");
+      });
+
+      const PRICING = [
+        { title: "Yağ & Filtre Bakımı", price: "3.200 TL", desc: "Motor yağı + yağ/hava/polen filtre + OBD reset" },
+        { title: "Periyodik Bakım", price: "5.400 TL", desc: "Tam filtre seti, buji/sıvı kontrolü, lift muayenesi" },
+        { title: "Fren & Balata Değişimi", price: "2.850 TL", desc: "Ön veya arka balata seti + disk ölçümü + temizlik" },
+        { title: "Klima & Sıvı Kontrolü", price: "1.950 TL", desc: "Gaz basınç testi, antifriz ölçümü, kaçak kontrolü" },
+        { title: "Detaylı Ekspertiz & Şase QR", price: "2.200 TL", desc: "Boya/kaporta, alt takım, OBD tarama ve QR kart" }
+      ];
+      function renderPricing() {
+        $("pricingGrid").innerHTML = PRICING.map(p => `
+          <div class="part-card">
+            <div class="part-top"><span>Tarife</span><span>${p.price}</span></div>
+            <strong>${p.title}</strong>
+            <span class="muted">${p.desc}</span>
+          </div>`).join("");
+      }
+      function renderHistoryPage() {
+        const q = ($("historySearch")?.value || "").trim().toLowerCase();
+        const rows = [];
+        Object.entries(DB.serviceHistory || {}).forEach(([vin, list]) => {
+          const carName = DB.cars[vin]?.name || vin;
+          (list || []).forEach(h => {
+            const line = `${vin} ${carName} ${h.mechanic} ${(h.parts||[]).join(" ")} ${h.note || ""}`.toLowerCase();
+            if (!q || line.includes(q)) {
+              rows.push(`<tr><td>${h.date}</td><td><strong>${carName}</strong><div class="muted">${vin}</div></td><td>${h.mechanic}</td><td>${(h.parts||[]).join(", ")}</td><td>${h.note || "-"}</td><td class="ok-txt">${h.cost}</td></tr>`);
+            }
+          });
+        });
+        $("historyTableBody").innerHTML = rows.join("") || `<tr><td colspan="6" class="muted">Kayıt bulunamadı.</td></tr>`;
+      }
+      function renderQuestions() {
+        DB.questions = DB.questions || [];
+        $("askList").innerHTML = DB.questions.slice(0, 4).map(item => `
+          <div class="history-item">
+            <div class="history-meta"><strong>${item.topic}</strong><span class="muted">${item.time}</span></div>
+            <div class="muted">${item.text}</div>
+            <div class="ok-txt">Yanıt: ${item.reply}</div>
+          </div>`).join("");
+      }
+      function renderExecFinance() {
+        if (!$("execRevenue")) return;
+        const orderRev = DB.orders.reduce((s, o) => s + Number(o.total || 0), 0);
+        const apptRev = DB.appts.filter(a => a.status !== "İptal").length * 3600;
+        const rev = orderRev + apptRev;
+        const cost = Math.round(rev * 0.66);
+        const profit = rev - cost;
+        const margin = rev > 0 ? Math.round((profit / rev) * 100) : 34;
+        $("execRevenue").textContent = `${rev.toLocaleString("tr-TR")} TL`;
+        $("execCost").textContent = `${cost.toLocaleString("tr-TR")} TL`;
+        $("execProfit").textContent = `${profit.toLocaleString("tr-TR")} TL`;
+        $("execMargin").textContent = `%${margin}`;
+
+        const partCounts = {};
+        Object.values(DB.serviceHistory || {}).forEach(list => {
+          (list || []).forEach(h => (h.parts || []).forEach(pt => { partCounts[pt] = (partCounts[pt] || 0) + 1; }));
+        });
+        const topParts = Object.entries(partCounts).sort((a,b) => b[1]-a[1]).slice(0, 4);
+        $("topPartsList").innerHTML = topParts.map(([k,v]) => `<div class="row-between"><span>${k}</span><strong>${v} kullanım</strong></div>`).join("");
+
+        const carCounts = {};
+        DB.appts.forEach(a => { const n = DB.cars[a.vin]?.name || a.vin; carCounts[n] = (carCounts[n] || 0) + 1; });
+        Object.keys(DB.serviceHistory || {}).forEach(vin => { const n = DB.cars[vin]?.name || vin; carCounts[n] = (carCounts[n] || 0) + 1; });
+        const topCars = Object.entries(carCounts).sort((a,b) => b[1]-a[1]).slice(0, 4);
+        $("topCarsList").innerHTML = topCars.map(([k,v]) => `<div class="row-between"><span>${k}</span><strong>${v} kayıt</strong></div>`).join("");
+        if ($("finRev")) {
+          $("finRev").textContent = `${rev.toLocaleString("tr-TR")} TL`;
+          $("finCost").textContent = `${cost.toLocaleString("tr-TR")} TL`;
+          $("finProfit").textContent = `${profit.toLocaleString("tr-TR")} TL`;
+          $("finMargin").textContent = `%${margin}`;
+          $("finTopParts").innerHTML = $("topPartsList").innerHTML;
+          $("finTopCars").innerHTML = $("topCarsList").innerHTML;
+        }
+      }
+
+      function setCustTab(tab) {
+        document.querySelectorAll(".cust-tab-btn[data-ctab]").forEach(b => b.classList.toggle("active", b.dataset.ctab === tab));
+        $("homeMainCol")?.classList.toggle("hidden", tab !== "overview");
+        $("custTabParts")?.classList.toggle("hidden", tab !== "parts");
+        $("custTabAsk")?.classList.toggle("hidden", tab !== "ask");
+        if (tab === "parts") renderCustomerParts();
+      }
+      function renderCustomerParts() {
+        const car = DB.cars[DB.vin];
+        if ($("custPartsVinBadge")) $("custPartsVinBadge").textContent = car ? `${car.name}` : DB.vin;
+        const list = DB.parts.filter(p => p.vin === DB.vin);
+        const target = list.length ? list : DB.parts.slice(0, 6);
+        if ($("custPartsGrid")) $("custPartsGrid").innerHTML = partCardsHtml(target);
+      }
+      function renderCustomerGlance() {
+        if (!isCust()) return;
+        const car = DB.cars[DB.vin];
+        if ($("custCarLabel")) $("custCarLabel").textContent = car ? car.name : DB.vin;
+        const appts = DB.appts.filter(a => a.vin === DB.vin);
+        if ($("custApptCount")) $("custApptCount").textContent = `${appts.length} Kayıt`;
+        renderCustomerParts();
+      }
+      document.querySelectorAll(".cust-tab-btn[data-ctab]").forEach(b => b.addEventListener("click", () => setCustTab(b.dataset.ctab)));
+      $("custPartsGrid")?.addEventListener("click", onAddPart);
+      $("openCustCartDrawerBtn")?.addEventListener("click", () => $("custCartDrawer")?.classList.add("open"));
+      $("closeCustCartDrawer")?.addEventListener("click", () => $("custCartDrawer")?.classList.remove("open"));
+      $("custCartDrawer")?.addEventListener("click", e => { if (e.target === $("custCartDrawer")) $("custCartDrawer").classList.remove("open"); });
+      $("drawerPayBtn")?.addEventListener("click", () => { $("custCartDrawer")?.classList.remove("open"); openPay(); });
+      $("drawerClearBtn")?.addEventListener("click", () => { DB.cart = []; save(); renderCart(); });
+      $("drawerCartItems")?.addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.del) { DB.cart = DB.cart.filter(x => x.id !== Number(b.dataset.del)); save(); renderCart(); return; }
+        if (b.dataset.q) {
+          const [id, d] = b.dataset.q.split("|").map(Number);
+          const p = DB.parts.find(x => x.id === id); const row = DB.cart.find(x => x.id === id);
+          if (!row || !p) return;
+          const next = row.qty + d;
+          if (next <= 0) DB.cart = DB.cart.filter(x => x.id !== id);
+          else if (next <= p.stock) row.qty = next; else return toast("Stok yetersiz.");
+          save(); renderCart();
+        }
+      });
+
+      function renderAll() {
+        renderParts(); renderCart(); renderOrders(); renderQr(DB.vin);
+        renderAppts(); renderTechStock(); renderInbox(); renderSystemMeta();
+        renderPricing(); renderHistoryPage(); renderQuestions(); renderExecFinance(); renderCustomerGlance();
+      }
+      populateCarSelects(); applyTheme(); applyRole();
+    })();
+  </script>
+</body>
+</html>
